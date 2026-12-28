@@ -112,6 +112,10 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .stand+.gruppe{margin-top:0}
 .mehr{text-align:center;font-weight:600}
 
+/* gefundene Woerter im Titel */
+.treffer .t mark{font-weight:inherit}
+.hinweis{margin:0;font-size:15px;line-height:1.45;color:var(--grau)}
+.stand+.hinweis{margin-top:-6px}
 /* ---------- Weiche Uebergaenge: Maus darueber und Antippen ---------- */
 :root{--weich:.32s cubic-bezier(.2,.7,.2,1);--hauchgold:#faf6ee;--goldrand:#d8c6a0}
 .karte,.bsp,.chips button,.suche,.tipp,.alle,.fertig,.leeren,.zurueck,.stand button,.kopfzeile{transition:transform var(--weich),background-color var(--weich),border-color var(--weich),box-shadow var(--weich),color var(--weich)}

@@ -1,7 +1,7 @@
 'use strict';
 // ---------- Suche (sucht nur im Inhaltsverzeichnis, erfindet keine Antworten) ----------
 class DCLogic { constructor(p) { this.props = p; } }
-const BOOKS = [['f1', 'Fatāwā', 'Band 1', 'فتاوى'], ['f2', 'Fatāwā', 'Band 2', 'فتاوى'], ['ae0', 'Der Anfang und das Ende', 'Band\u00a01–4', 'البداية والنهاية', 'Alle'], ['ae1', 'Der Anfang und das Ende', 'Band 1', 'البداية والنهاية'], ['ae2', 'Der Anfang und das Ende', 'Band 2', 'البداية والنهاية'], ['ae3', 'Der Anfang und das Ende', 'Band 3', 'البداية والنهاية'], ['ae4', 'Der Anfang und das Ende', 'Band 4', 'البداية والنهاية'], ['ad1', 'Das islamische', 'Benehmen', 'الآداب الشرعية'], ['gr1', 'Die', 'Grundlagen', 'أصول دعوة السلف']];
+const BOOKS = [['f0', 'Fatāwā', 'Band\u00a01–2', 'فتاوى', 'Alle'], ['f1', 'Fatāwā', 'Band 1', 'فتاوى'], ['f2', 'Fatāwā', 'Band 2', 'فتاوى'], ['ae0', 'Der Anfang und das Ende', 'Band\u00a01–4', 'البداية والنهاية', 'Alle'], ['ae1', 'Der Anfang und das Ende', 'Band 1', 'البداية والنهاية'], ['ae2', 'Der Anfang und das Ende', 'Band 2', 'البداية والنهاية'], ['ae3', 'Der Anfang und das Ende', 'Band 3', 'البداية والنهاية'], ['ae4', 'Der Anfang und das Ende', 'Band 4', 'البداية والنهاية'], ['ad1', 'Das islamische', 'Benehmen', 'الآداب الشرعية'], ['gr1', 'Die', 'Grundlagen', 'أصول دعوة السلف']];
 // [passt direkt, aehnliches Thema] je Frage
 const TERMS = {
   33: [['gesicht', 'wajh', 'paradies'], ['dua', 'bittgebet', 'bitten']],
@@ -36,6 +36,7 @@ const stem = (w) => w.length > 4 && !KEEP.has(w) ? w.replace(/(en|et|er|es|em|e|
   return [i + 1, e.s, e.t, e.k + (e.h ? ', Überschrift' : ''), hit ? hit[1] : e.k === 'Kapitel I' ? 'الفتن' : e.k === 'Vorspann' ? 'مقدمة' : id === 'ae4' ? 'الجنة' : id === 'ae3' ? (e.k === 'Kapitel III' ? 'النار' : e.k === 'Kapitel IV' ? 'الشفاعة' : 'الحساب') : id === 'ae2' ? 'يوم القيامة' : 'أشراط الساعة'];
 }); });
 // Alle vier Baende zusammen; r[5] merkt sich den Band
+DATA.f0 = [1, 2].flatMap((b) => DATA['f' + b].map((r) => [b * 1000 + r[0], r[1], r[2], r[3], r[4], 'f' + b, r[0]]));
 DATA.ae0 = [1, 2, 3, 4].flatMap((b) => DATA['ae' + b].map((r) => [b * 1000 + r[0], r[1], r[2], 'Band ' + b + ', ' + r[3], r[4], 'ae' + b]));
 const EXAE0 = ['Wer tötet den Dajjal?', 'Was ist der Sirat?', 'Was essen die Bewohner im Paradies?'];
 const ADAR = ['الأدب', 'الاستيقاظ', 'الطعام', 'الشراب', 'قضاء الحاجة', 'اللباس', 'الزينة', 'المشي', 'الكلام', 'المزاح', 'السلام', 'بر الوالدين', 'الأخوة', 'صلة الرحم', 'الضيافة', 'الجار', 'النكاح', 'النصيحة', 'النفس', 'الدعاء', 'النوم', 'الجمعة', 'تلاوة القرآن', 'المسجد', 'الرؤيا', 'العلماء', 'المرض', 'الاحتضار', 'الخلاف', 'العطاس', 'التثاؤب', 'غير المسلمين'];
@@ -52,7 +53,7 @@ const TOK = new Map();
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', book: 'f1', done: false, open: null }; }
   renderVals() {
-    const { q, book, done, open } = this.state, ad = NEU[book], alle = book === 'ae0', kurz = ad || alle, ae = ad || book.startsWith('ae');
+    const { q, book, done, open } = this.state, ad = NEU[book], alle = book === 'ae0' || book === 'f0', kurz = ad || alle, ae = ad || book.startsWith('ae');
     // Woerter eines Titels merken, damit die Suche beim Tippen schnell bleibt
     const toks = (s) => { let t = TOK.get(s); if (!t) { t = zerlegen(s); if (TOK.size > 6000) TOK.clear(); TOK.set(s, t); } return t; };
     const zerlegen = (s) => norm(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(Boolean);
@@ -62,15 +63,19 @@ class Component extends DCLogic {
     const w0 = rest.length ? rest : all0;
     // "Was ist ...?" fuehrt zuerst zur Definition
     const w1 = w0.filter((w) => !/^(bedeut|heiss|defini)/.test(w)), isDef = !!(ad && ad.def && w1.length && (w1.length < w0.length || /^\s*was (ist|sind) (ein |eine |der |die |das )?\S+\s*\??\s*$/i.test(q)));
-    const words = isDef ? w1 : w0;
+    // Schluesselwoerter (z. B. "Allah Hand"): dann zaehlt jedes Wort, auch Allah
+    const stich = !isDef && all0.length > 1 && all0.length < 5 && all0.length === voll.length && !q.includes('?');
+    const words = isDef ? w1 : stich ? all0 : w0, wert = (w) => (stich && w === 'allah' ? 0.6 : 1), ganz = words.reduce((x, w) => x + wert(w), 0);
+    const geschrieben = (w) => q.split(/\s+/).find((x) => norm(x).replace(/[^a-z0-9]/g, '') === w) || w;
+    const ohne = (f) => (f.length ? 'ohne „' + f.map(geschrieben).join('“ und „') + '“' : '');
     // je Suchwort: alle Wortanfaenge, die dasselbe meinen
     const sets = words.map((w) => { const b = stem(w), out = [b]; if (ae) (ad ? ad.syn : SYN).forEach((g) => { if (g.some((m) => b.startsWith(m) || w.startsWith(m) || (w.length > 3 && m.startsWith(w)))) out.push(...g); }); return out; });
-    const inWord = (x, set, w) => !(x.startsWith('verstandn') && w === 'verstand') && (set.some((m) => x.startsWith(m) && (m.length > 3 || x.length < m.length + 4)) || (w.length > 3 && !KEEP.has(w) && x.includes(w)));
-    const hitWord = (t) => toks(t).some((x) => ae ? sets.some((s, i) => inWord(x, s, words[i])) : words.some((w) => x.startsWith(w) || (w.length > 3 && x.includes(w))));
+    const inWord = (x, set, w) => (w === 'allah' && /^herrn?$/.test(x)) || !(x.startsWith('verstandn') && w === 'verstand') && !(/^hande?$/.test(w) && /hand(el|l)|vorhand/.test(x)) && (set.some((m) => x.startsWith(m) && (m.length > 3 || x.length < m.length + 4)) || (w.length > 3 && !KEEP.has(w) && x.includes(w)));
+    const hitWord = (t) => toks(t).some((x) => ae ? sets.some((s, i) => inWord(x, s, words[i])) : words.some((w) => inWord(x, [w], w)));
     const score = (list) => list.filter((t) => words.some((w) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))).length;
     const info = BOOKS.find((b) => b[0] === book);
-    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : 'Frage ' + r[0], src: SRC[alle ? r[5] : book],
-      where: ad ? ad.name + ', ' + r[3] : alle ? info[1] + ', ' + r[3] : ae ? info[1] + ', ' + info[2] + ', ' + r[3] : info[1] + ' ' + info[2] + ', Frage ' + r[0], fs: r[2].length > 130 ? '19px' : r[2].length > 60 ? '22px' : '27px',
+    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : (alle ? 'Band ' + r[5].slice(1) + ', ' : '') + 'Frage ' + (r[6] || r[0]), src: SRC[alle ? r[5] : book],
+      where: ad ? ad.name + ', ' + r[3] : alle && ae ? info[1] + ', ' + r[3] : ae ? info[1] + ', ' + info[2] + ', ' + r[3] : info[1] + ' Band ' + ((alle && r[5]) || book).slice(1) + ', Frage ' + (r[6] || r[0]), fs: r[2].length > 130 ? '19px' : r[2].length > 60 ? '22px' : '27px',
       open: () => this.setState({ open: r[0] }),
       parts: r[2].split(' ').map((t) => { const h = words.length && hitWord(t); return { t, fw: h ? 600 : 400, col: h ? '#94651f' : '#1c1812' }; }) });
     const direct = [], near = []; let best = 0; // best = wie viele Suchwoerter der beste Eintrag trifft
@@ -78,25 +83,26 @@ class Component extends DCLogic {
       const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
       const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
         const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [];
-        const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? 1 : has(ct, i) ? 0.4 : 0), 0);
-        return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, wort }; });
+        const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i));
+        return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
       const max = best = Math.max(0, ...list.map((x) => x.n));
-      if (max) list.forEach((x) => { if (x.n) (x.n === max ? direct : near).push([x.n * 10 + x.own * 3 + x.wort - x.r[2].length / 100, { ...card(x.r), guete: x.n, why: x.r[3] + (x.n === max ? '' : ', ähnliches Thema') }]); });
+      if (max) list.forEach((x) => { if (x.n) (x.n === max ? direct : near).push([x.n * 10 + x.own * 3 + x.wort - x.r[2].length / 100, { ...card(x.r), guete: x.n, ohne: stich ? ohne(x.fehlt) : '', why: x.r[3] + (stich ? (x.fehlt.length ? ', ' + ohne(x.fehlt) : '') : x.n === max ? '' : ', ähnliches Thema') }]); });
     } else DATA[book].forEach((r) => {
-      const [a, b] = TERMS[r[0]], inTitle = r[2].split(' ').filter(hitWord).length + (hitWord(r[4]) ? 1 : 0);
+      const [a, b] = ((r[5] || book) === 'f1' && TERMS[r[6] || r[0]]) || [[], []], inTitle = r[2].split(' ').filter(hitWord).length + (hitWord(r[4]) ? 1 : 0);
       const s = inTitle * 3 + score(a) * 2 + score(b), wt = toks(r[2]).concat(toks(r[4]));
       const gleich = (w) => SYNAD.filter((g) => g.some((m) => w.startsWith(m) || (w.length > 3 && m.startsWith(w)))).flat();
-      const guete = words.filter((w) => wt.some((x) => x.startsWith(w) || (w.length > 3 && x.includes(w)) || gleich(w).some((m) => x.startsWith(m))) || a.some((t) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))).length;
+      const da = words.filter((w) => wt.some((x) => x.startsWith(w) || (w.length > 3 && x.includes(w)) || gleich(w).some((m) => x.startsWith(m))) || a.some((t) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))), guete = da.reduce((x, w) => x + wert(w), 0), fehlt = ohne(words.filter((w) => !da.includes(w))), c = card(r);
       best = Math.max(best, guete);
-      if (inTitle || score(a)) direct.push([s, { ...card(r), guete, why: 'Frage ' + r[0] }]); else if (score(b)) near.push([s, { ...card(r), guete: guete || 0.5, why: 'Frage ' + r[0] + ', ähnliches Thema' }]);
+      if (inTitle || score(a)) direct.push([s, { ...c, guete, ohne: stich ? fehlt : '', why: c.lab + (stich && fehlt ? ', ' + fehlt : '') }]); else if (score(b)) near.push([s, { ...c, guete: guete || 0.5, ohne: '', why: c.lab + ', ähnliches Thema' }]);
     });
+    if (stich && !ae) for (let i = direct.length - 1; i >= 0; i--) if (direct[i][1].guete < best) near.unshift(direct.splice(i, 1)[0]);
     const row = open && DATA[book].find((r) => r[0] === open);
     const sorted = (l) => l.sort((x, y) => y[0] - x[0]).map((x) => x[1]);
     const total = direct.length + (kurz ? Math.min(8, near.length) : near.length), typed = q.trim().length > 0, none = !total, D = sorted(direct), N = kurz ? sorted(near).slice(0, 8) : sorted(near);
-    const fam = book.slice(0, book.length - 1), ex = ad ? ad.ex : alle ? EXAE0 : book === 'ae4' ? EXAE4 : book === 'ae3' ? EXAE3 : book === 'ae2' ? EXAE2 : ae ? EXAE : EX;
+    const fam = book.slice(0, book.length - 1), ex = ad ? ad.ex : book === 'ae0' ? EXAE0 : book === 'ae4' ? EXAE4 : book === 'ae3' ? EXAE3 : book === 'ae2' ? EXAE2 : ae ? EXAE : EX;
     return {
-      q, hasQ: q.length > 0, title: info[1], title2: info[2], arab: info[3], fs: ad ? '30px' : alle ? '25px' : ae ? '27px' : '36px', fa: ae ? '27px' : '36px',
-      best, direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
+      q, hasQ: q.length > 0, title: info[1], title2: info[2], arab: info[3], fs: ad ? '30px' : book === 'ae0' ? '25px' : book === 'f0' ? '30px' : ae ? '27px' : '36px', fa: ae ? '27px' : '36px',
+      best, stich, alleDa: best >= ganz - 0.01, direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
       live: typed && !done, tips: D.concat(N).slice(0, ae ? 4 : 5), allText: total === 1 ? '1 Treffer anzeigen' : 'Alle ' + total + ' Treffer anzeigen',
       idle: !typed || (done && none), idleText: !DATA[book].length ? 'Hier fehlt noch das Inhaltsverzeichnis.' : typed ? 'Dazu habe ich nichts gefunden.' : 'Was möchtest du wissen?',
       all: () => this.setState({ done: true }), key: (e) => { if (e.key === 'Enter') this.setState({ done: true }); },
@@ -112,27 +118,28 @@ class Component extends DCLogic {
 }
 
 // Thema jedes Bandes, so wie es auf dem Cover steht
-const THEMA = { ae1: 'Die Ereignisse bis zum Tag der Auferstehung', ae2: 'Tag der Auferstehung bis zum Aufstellen der Waage', ae3: 'Abrechnung bis zur Fürsprache des Propheten (sas)', ae4: 'Die Bewohner des Paradieses' };
+const AQ = 'ʿAqīdah der sunnitischen Glaubensgemeinschaft';
+const THEMA = { f0: AQ, f1: AQ, f2: AQ, ae1: 'Die Ereignisse bis zum Tag der Auferstehung', ae2: 'Tag der Auferstehung bis zum Aufstellen der Waage', ae3: 'Abrechnung bis zur Fürsprache des Propheten (sas)', ae4: 'Die Bewohner des Paradieses' };
 
 // ---------- Suche in allen Buechern ----------
 // Jedes Buch sucht mit seinen eigenen Regeln, danach zaehlt nur der beste Treffer-Grad.
-const ALLE = [['f1', 'Fatāwā Band 1'], ['f2', 'Fatāwā Band 2'], ['ae0', 'Der Anfang und das Ende'], ['ad1', 'Das islamische Benehmen'], ['gr1', 'Die Grundlagen der Methodik']];
+const ALLE = [['f0', 'Fatāwā'], ['ae0', 'Der Anfang und das Ende'], ['ad1', 'Das islamische Benehmen'], ['gr1', 'Die Grundlagen der Methodik']];
 const sucher = new Component({});
 function sucheAlle(q) {
   const erg = ALLE.filter(([id]) => DATA[id].length).map(([id, titel]) => { sucher.state = { q, book: id, done: true, open: null }; const v = sucher.renderVals(); return { id, titel, v }; });
   const best = Math.max(0, ...erg.map((e) => e.v.best));
-  if (!best) return { gruppen: [], nah: [], zahl: 0 };
+  const stich = erg[0].v.stich, alleDa = erg.some((e) => e.v.alleDa);
+  if (!best) return { gruppen: [], nah: [], zahl: 0, stich, alleDa };
   const alles = erg.map((e) => ({ id: e.id, titel: e.titel, karten: e.v.direct.concat(e.v.near) }));
   const gruppen = alles.map((g) => ({ ...g, karten: g.karten.filter((k) => k.guete === best) })).filter((g) => g.karten.length);
-  const nah = alles.flatMap((g) => g.karten.filter((k) => k.guete < best && k.guete >= 1)).sort((a, b) => b.guete - a.guete).slice(0, 6);
-  return { gruppen, nah, zahl: gruppen.reduce((n, g) => n + g.karten.length, 0) + nah.length };
+  const nah = alles.flatMap((g) => g.karten.filter((k) => k.guete < best && k.guete >= (stich ? 0.6 : 1))).sort((a, b) => b.guete - a.guete).slice(0, stich ? 12 : 6);
+  return { gruppen, nah, stich, alleDa, zahl: gruppen.reduce((n, g) => n + g.karten.length, 0) + nah.length };
 }
 
 // ---------- Anzeige ----------
 const LISTE = [
-  { id: 'f1', titel: 'Fatāwā Band 1', ar: 'العقيدة', wer: 'Scheich Uthaymīn' },
-  { id: 'f2', titel: 'Fatāwā Band 2', ar: 'فتاوى', wer: 'Scheich Uthaymīn' },
-  { reihe: ['ae1', 'ae2', 'ae3', 'ae4'], titel: 'Der Anfang und das Ende', ar: 'البداية والنهاية', wer: 'Ibn Kathir, 4 Bände' },
+  { reihe: ['f1', 'f2'], alle: 'f0', knopf: 'Beide Bände durchsuchen', titel: 'Fatāwā', ar: 'فتاوى', wer: 'Scheich Uthaymīn, 2 Bände', klein: { f1: 'Frage 33 bis 44, der Rest folgt noch' } },
+  { reihe: ['ae1', 'ae2', 'ae3', 'ae4'], alle: 'ae0', knopf: 'Alle 4 Bände durchsuchen', titel: 'Der Anfang und das Ende', ar: 'البداية والنهاية', wer: 'Ibn Kathir, 4 Bände', klein: THEMA },
   { id: 'ad1', titel: 'Das islamische Benehmen', ar: 'الآداب الشرعية', wer: 'Waheed Bali' },
   { id: 'gr1', titel: 'Die Grundlagen der Methodik', ar: 'أصول دعوة السلف', wer: 'Issam Benhamed' }
 ];
@@ -150,8 +157,8 @@ LISTE.forEach((b) => {
   const zahl = (b.reihe || [b.id]).reduce((n, id) => n + DATA[id].length, 0);
   const info = zahl ? b.wer + ', ' + zahl + ' Einträge' : 'Inhaltsverzeichnis fehlt noch';
   $('liste').append(b.reihe
-    ? el('div', { class: 'karte reihe' }, el('a', { class: 'kopfzeile', href: '#ae0' }, el('span', { class: 'oben' }, el('b', {}, b.titel), ar(b.ar)), el('span', { class: 'klein' }, info), el('span', { class: 'zusammen' }, 'Alle 4 Bände durchsuchen')),
-      el('div', { class: 'baende' }, ...b.reihe.map((id, i) => el('a', { href: '#' + id, 'aria-label': b.titel + ', Band ' + (i + 1) + ': ' + THEMA[id] }, cover(id), el('span', {}, el('b', {}, 'Band ' + (i + 1)), el('small', {}, THEMA[id]))))))
+    ? el('div', { class: 'karte reihe' }, el('a', { class: 'kopfzeile', href: '#' + b.alle }, el('span', { class: 'oben' }, el('b', {}, b.titel), ar(b.ar)), el('span', { class: 'klein' }, info), el('span', { class: 'zusammen' }, b.knopf)),
+      el('div', { class: 'baende' }, ...b.reihe.map((id, i) => el('a', { href: '#' + id, 'aria-label': b.titel + ', Band ' + (i + 1) }, cover(id), el('span', {}, el('b', {}, 'Band ' + (i + 1)), el('small', {}, DATA[id].length ? b.klein[id] || DATA[id].length + ' Einträge' : 'Inhaltsverzeichnis fehlt noch'))))))
     : el('a', { class: 'karte buch', href: '#' + b.id }, cover(b.id), el('div', {}, ar(b.ar, 'div'), el('b', {}, b.titel), el('span', { class: 'klein' }, info))));
 });
 
@@ -181,9 +188,10 @@ function blattZu() {
 const teile = (h) => { const s = el('span', { class: 't' }); h.parts.forEach((p) => s.append(p.fw > 400 ? el('mark', {}, p.t) : p.t, ' ')); return s; };
 const tipp = (h, wo) => { const t = teile(h); t.append(el('small', {}, wo || h.why)); return el('button', { class: 'tipp', onclick: () => blattAuf(h) }, t, el('span', { class: 's' }, 'S. ', el('b', {}, String(h.p)))); };
 const treffer = (h, wo) => el('button', { class: 'karte treffer', onclick: () => blattAuf(h) },
-  el('span', { class: 'links' }, el('span', { class: 'lab' }, wo || h.lab), el('span', { class: 't' }, h.t), ar(h.a)),
+  el('span', { class: 'links' }, el('span', { class: 'lab' }, (wo || h.lab) + (h.ohne ? ', ' + h.ohne : '')), teile(h), ar(h.a)),
   el('span', { class: 'blatt' }, 'Seite', el('b', {}, String(h.p))));
 
+const hinweis = () => el('p', { class: 'hinweis' }, 'Kein Eintrag hat alle deine Wörter zusammen. Das passt am ehesten:');
 function zeigen() {
   const v = app.renderVals();
   $('titel').style.fontSize = v.fs; $('titel').replaceChildren(v.title + ' ', el('i', {}, v.title2));
@@ -197,8 +205,10 @@ function zeigen() {
   $('tipps').hidden = !v.live;
   $('tipps').replaceChildren(...(v.live ? [...v.tips.map((h) => tipp(h)), v.none ? el('p', { class: 'keins', role: 'status' }, v.noneText) : el('button', { class: 'alle', onclick: v.all }, v.allText)] : []));
   const inhalt = [];
-  if (v.hasDirect) inhalt.push(el('h2', {}, 'Passt direkt'), ...v.direct.map((h) => treffer(h)));
-  if (v.hasNear) inhalt.push(el('h2', {}, 'Ähnliches Thema'), ...v.near.map((h) => treffer(h)));
+  const teilweise = v.stich && !v.alleDa;
+  if (v.hasDirect && teilweise) inhalt.push(hinweis());
+  if (v.hasDirect) inhalt.push(el('h2', {}, teilweise ? 'Passt zum Teil' : 'Passt direkt'), ...v.direct.map((h) => treffer(h)));
+  if (v.hasNear) inhalt.push(el('h2', {}, v.stich && v.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...v.near.map((h) => treffer(h)));
   if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('p', { class: 'probier' }, 'Probier zum Beispiel:'), ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t))); }
   $('inhalt').replaceChildren(...inhalt);
 }
@@ -220,12 +230,13 @@ function zeigenStart() {
   if (!(an && start.done)) { $('treffer0').replaceChildren(); return; }
   const inhalt = [el('div', { class: 'stand' }, el('span', { role: 'status' }, !e.zahl ? 'Nichts gefunden' : e.zahl === 1 ? '1 Treffer' : e.zahl + ' Treffer'), el('button', { onclick: leeren0 }, 'Alle Bücher zeigen'))];
   if (!e.zahl) inhalt.push(el('p', { class: 'ruhe' }, 'Dazu steht nichts in deinen Büchern.'));
+  if (e.zahl && e.stich && !e.alleDa) inhalt.push(hinweis());
   e.gruppen.forEach((g) => {
     const mehr = g.karten.length > 5;
     inhalt.push(el('h2', { class: 'gruppe' }, g.titel, el('small', {}, String(g.karten.length))), ...g.karten.slice(0, mehr ? 4 : 5).map((h) => treffer(h)));
     if (mehr) inhalt.push(el('button', { class: 'bsp mehr', onclick: () => { mitnehmen = { q: start.q, done: true }; location.hash = g.id; } }, 'Alle ' + g.karten.length + ' in diesem Buch'));
   });
-  if (e.nah.length) inhalt.push(el('h2', { class: 'gruppe' }, 'Ähnliches Thema'), ...e.nah.map((h) => treffer(h, h.where)));
+  if (e.nah.length) inhalt.push(el('h2', { class: 'gruppe' }, e.stich && e.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...e.nah.map((h) => treffer(h, h.where)));
   $('treffer0').replaceChildren(...inhalt);
 }
 let mitnehmen = null; // Suche, die ins Buch mitgenommen wird
