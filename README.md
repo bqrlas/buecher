@@ -6,4 +6,4 @@ Gesucht wird nur in den Inhaltsverzeichnissen, die App gibt keine Antworten. Sie
 - `daten.js`: Inhaltsverzeichnisse (Titel und Seitenzahlen)
 - `app.js`: Suche und Anzeige
 - `stil.css`: Aussehen
-- `sw.js`: Offline-Speicher. Nach jeder Änderung die Nummer hinter `buecher-` ändern, sonst bleibt auf dem Handy die alte Version.
+- `sw.js`: Offline-Speicher. Nach jeder Änderung die Nummer hinter `buecher-` ändern, dann holt sich das Handy die neue Version von selbst.

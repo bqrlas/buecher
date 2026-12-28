@@ -260,4 +260,13 @@ document.querySelector('.zurueck').addEventListener('click', (e) => { e.preventD
 wohin();
 
 // Offline
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hatteAlte = !!navigator.serviceWorker.controller; let neu = false;
+  // neue Version da: gleich zeigen, aber nie mitten in einer Suche
+  const frei = () => !start.q && !app.state.q && !blatt;
+  const tausch = () => { if (neu && frei()) { neu = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteAlte) { neu = true; tausch(); } });
+  const holen = () => navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  window.addEventListener('load', holen);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tausch(); holen(); } });
+}
