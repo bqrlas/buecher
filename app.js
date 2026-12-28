@@ -40,7 +40,7 @@ DATA.f0 = [1, 2].flatMap((b) => DATA['f' + b].map((r) => [b * 1000 + r[0], r[1],
 DATA.ae0 = [1, 2, 3, 4].flatMap((b) => DATA['ae' + b].map((r) => [b * 1000 + r[0], r[1], r[2], 'Band ' + b + ', ' + r[3], r[4], 'ae' + b]));
 const EXAE0 = ['Wer tötet den Dajjal?', 'Was ist der Sirat?', 'Was essen die Bewohner im Paradies?'];
 const ADAR = ['الأدب', 'الاستيقاظ', 'الطعام', 'الشراب', 'قضاء الحاجة', 'اللباس', 'الزينة', 'المشي', 'الكلام', 'المزاح', 'السلام', 'بر الوالدين', 'الأخوة', 'صلة الرحم', 'الضيافة', 'الجار', 'النكاح', 'النصيحة', 'النفس', 'الدعاء', 'النوم', 'الجمعة', 'تلاوة القرآن', 'المسجد', 'الرؤيا', 'العلماء', 'المرض', 'الاحتضار', 'الخلاف', 'العطاس', 'التثاؤب', 'غير المسلمين'];
-DATA.ad1 = ADAB.map((e, i) => [i + 1, e.s, e.t, e.h ? 'Kapitel ' + e.k : e.k + ', ' + e.c.replace(/^Das Benehmen |^Verhaltensregeln /, '').replace(/^./, (c) => c.toUpperCase()), ADAR[parseInt(e.k, 10) - 1], e.c]);
+DATA.ad1 = ADAB.map((e, i) => [i + 1, e.s, e.t, e.h ? 'Kapitel ' + e.k : e.k + ', ' + e.c.replace(/^Das Benehmen |^Verhaltensregeln /, '').replace(/^./, (c) => c.toUpperCase()), ADAR[parseInt(e.k, 10) - 1], e.c, undefined, INHALT.ad1[e.k]]);
 const EXAD = ['Darf man im Stehen trinken?', 'Was sagt man, wenn jemand niest?', 'Darf ein Mann Gold tragen?'];
 const SYNAD = ['dua bittgebet bittgebete', 'aufrichtig ikhlas ichlas', 'toilett klo wc notdurft urin pinkel geschaft', 'laster ghiba gheeba lasterei', 'lug luge gelogen', 'quran koran', 'gruss friedensgruss begruss salam gegrusst', 'gumuah freitag jumuah jumua dschumua', 'wudu gebetswaschung waschung', 'geschwist bruder schwester', 'sadaqa spende spenden', 'nasiha ratschlag', 'dhikr gedenk gedenken', 'schminke makeup schmink', 'saytan shaytan schaitan satan teufel', 'ginn jinn dschinn', 'kuffar nichtmuslim kafir unglaubig christ', 'siwak miswak zahn', 'mahr brautgabe brautgeld morgengabe', 'walima hochzeit', 'menstruation periode', 'moschee masjid', 'grab friedhof', 'beerdigung begrabnis janaza', 'feiertag weihnacht silvester ostern', 'parfum duft', 'adhan gebetsruf', 'nies niest', 'gahn gahnt', 'traum traume getraumt', 'testament wasiya', 'handschlag schuttel', 'kleidung gewand anzieh hose kleid', 'eltern mutter vater', 'ehepartner ehefrau ehemann ehe heirat', 'spass scherz witz', 'nachbar nachbarin', 'gast besuch gaste gasten', 'wali vormund', 'krank krankheit', 'sterb tot tod toten gestorben', 'gebet beten salah nachtgebet', 'gelehrt scheich', 'streit streiten', 'schlaf schlafen schlafengeh', 'dusch ghusl', 'gold goldring', 'weinen weint'].map((g) => g.split(' '));
 const GRAR = ['مقدمة', 'منهج السلف', 'اتباع السلف', 'العقيدة', 'الكتاب والسنة', 'التوحيد', 'الشرك', 'الاتباع', 'البدعة', 'طلب العلم', 'التصفية والتربية', 'التزكية', 'الحديث', 'الحزبية', 'خاتمة'];
@@ -74,7 +74,7 @@ class Component extends DCLogic {
     const hitWord = (t) => toks(t).some((x) => ae ? sets.some((s, i) => inWord(x, s, words[i])) : words.some((w) => inWord(x, [w], w)));
     const score = (list) => list.filter((t) => words.some((w) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))).length;
     const info = BOOKS.find((b) => b[0] === book);
-    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : (alle ? 'Band ' + r[5].slice(1) + ', ' : '') + 'Frage ' + (r[6] || r[0]), src: SRC[alle ? r[5] : book],
+    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : (alle ? 'Band ' + r[5].slice(1) + ', ' : '') + 'Frage ' + (r[6] || r[0]), src: SRC[alle ? r[5] : book], inhalt: r[7],
       where: ad ? ad.name + ', ' + r[3] : alle && ae ? info[1] + ', ' + r[3] : ae ? info[1] + ', ' + info[2] + ', ' + r[3] : info[1] + ' Band ' + ((alle && r[5]) || book).slice(1) + ', Frage ' + (r[6] || r[0]), fs: r[2].length > 130 ? '19px' : r[2].length > 60 ? '22px' : '27px',
       open: () => this.setState({ open: r[0] }),
       parts: r[2].split(' ').map((t) => { const h = words.length && hitWord(t); return { t, fw: h ? 600 : 400, col: h ? '#94651f' : '#1c1812' }; }) });
@@ -82,11 +82,11 @@ class Component extends DCLogic {
     if (ae) {
       const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
       const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
-        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [];
-        const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i));
-        return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
+        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].z + ' ' + r[7].w) : [];
+        const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : it.length && has(it, i) ? 0.7 : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i) && !has(it, i)), text = words.some((w, i) => !has(tk, i) && has(it, i));
+        return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, text, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
       const max = best = Math.max(0, ...list.map((x) => x.n));
-      if (max) list.forEach((x) => { if (x.n) (x.n === max ? direct : near).push([x.n * 10 + x.own * 3 + x.wort - x.r[2].length / 100, { ...card(x.r), guete: x.n, ohne: stich ? ohne(x.fehlt) : '', why: x.r[3] + (stich ? (x.fehlt.length ? ', ' + ohne(x.fehlt) : '') : x.n === max ? '' : ', ähnliches Thema') }]); });
+      if (max) list.forEach((x) => { if (x.n) (x.n === max ? direct : near).push([x.n * 10 + x.own * 3 + x.wort - x.r[2].length / 100, { ...card(x.r), guete: x.n, ohne: stich ? ohne(x.fehlt) : '', text: x.text, why: x.r[3] + (x.text ? ', steht im Text' : stich ? (x.fehlt.length ? ', ' + ohne(x.fehlt) : '') : x.n === max ? '' : ', ähnliches Thema') }]); });
     } else DATA[book].forEach((r) => {
       const [a, b] = ((r[5] || book) === 'f1' && TERMS[r[6] || r[0]]) || [[], []], inTitle = r[2].split(' ').filter(hitWord).length + (hitWord(r[4]) ? 1 : 0);
       const s = inTitle * 3 + score(a) * 2 + score(b), wt = toks(r[2]).concat(toks(r[4]));
@@ -102,7 +102,7 @@ class Component extends DCLogic {
     const fam = book.slice(0, book.length - 1), ex = ad ? ad.ex : book === 'ae0' ? EXAE0 : book === 'ae4' ? EXAE4 : book === 'ae3' ? EXAE3 : book === 'ae2' ? EXAE2 : ae ? EXAE : EX;
     return {
       q, hasQ: q.length > 0, title: info[1], title2: info[2], arab: info[3], fs: ad ? '30px' : book === 'ae0' ? '25px' : book === 'f0' ? '30px' : ae ? '27px' : '36px', fa: ae ? '27px' : '36px',
-      karte: (r) => card(r), best, stich, alleDa: best >= ganz - 0.01, direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
+      karte: (r) => card(r), best, stich, alleDa: best >= ganz - 0.01 || D.some((c) => c.text && !c.ohne), direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
       live: typed && !done, tips: D.concat(N).slice(0, ae ? 4 : 5), allText: total === 1 ? '1 Treffer anzeigen' : 'Alle ' + total + ' Treffer anzeigen',
       idle: !typed || (done && none), idleText: !DATA[book].length ? 'Hier fehlt noch das Inhaltsverzeichnis.' : typed ? 'Dazu habe ich nichts gefunden.' : 'Was möchtest du wissen?',
       all: () => this.setState({ done: true }), key: (e) => { if (e.key === 'Enter') this.setState({ done: true }); },
@@ -194,12 +194,16 @@ app.setState = (neu) => { Object.assign(app.state, neu); if (neu.done && documen
 const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach(([k, v]) => s.setAttribute(k, v)); p.setAttribute('d', d); s.append(p); return s; };
 
 // Stelle teilen: Buch, Titel und Seite als Text
-const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p;
+const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? '\n\nKurz zusammengefasst: ' + c.inhalt.z + '\nQuellen: ' + c.inhalt.q.map((q) => q.n).join(', ') : '');
 async function teilen(c, knopf) {
   const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = 'Teilen'; }, 1800); };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); melden('Kopiert'); } catch (e) { melden('Geht hier nicht'); }
 }
+
+// Kurz zusammengefasst, mit Quellen zum Nachschlagen
+const kurzText = (i) => el('div', { class: 'kurz' }, el('p', { class: 'marke' }, 'Kurz zusammengefasst'), el('p', { class: 'satz' }, i.z),
+  el('ul', {}, ...i.q.map((q) => el('li', {}, el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('span', {}, el('b', {}, q.n), el('small', {}, q.von)), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', {}, q.h) : null))));
 
 // Blatt von unten mit der Seitenzahl
 let blatt = null, letzter = null;
@@ -208,7 +212,7 @@ function blattAuf(c) {
   blatt = c; history.pushState({ blatt: 1 }, '');
   const bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
     el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
-    el('h2', { style: 'font-size:' + c.fs }, c.t),
+    el('h2', { style: 'font-size:' + c.fs }, c.t), c.inhalt ? kurzText(c.inhalt) : null,
     el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))),
     el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
   $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
@@ -223,7 +227,7 @@ function blattZu() {
 const teile = (h) => { const s = el('span', { class: 't' }); h.parts.forEach((p) => s.append(p.fw > 400 ? el('mark', {}, p.t) : p.t, ' ')); return s; };
 const tipp = (h, wo) => { const t = teile(h); t.append(el('small', {}, wo || h.why)); return el('button', { class: 'tipp', onclick: () => blattAuf(h) }, t, el('span', { class: 's' }, 'S. ', el('b', {}, String(h.p)))); };
 const treffer = (h, wo) => el('button', { class: 'karte treffer', onclick: () => blattAuf(h) },
-  el('span', { class: 'links' }, el('span', { class: 'lab' }, (wo || h.lab) + (h.ohne ? ', ' + h.ohne : '')), teile(h), ar(h.a)),
+  el('span', { class: 'links' }, el('span', { class: 'lab' }, (wo || h.lab) + (h.text ? ', steht im Text' : '') + (h.ohne ? ', ' + h.ohne : '')), teile(h), ar(h.a)),
   el('span', { class: 'blatt' }, 'Seite', el('b', {}, String(h.p))));
 
 const hinweis = () => el('p', { class: 'hinweis' }, 'Kein Eintrag hat alle deine Wörter zusammen. Das passt am ehesten:');

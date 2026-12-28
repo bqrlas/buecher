@@ -753,3 +753,5 @@ const DATA = {
     [44, 102, 'Nafth auf Wasser', 'naft pusten ruqyah rukya heilung', 'النفث']
   ], f2: [], ae2: [], ae3: [], ae4: []
 };
+// Kurz zusammengefasst in eigenen Worten: z = Inhalt, q = Quellen, w = weitere Suchwoerter
+const INHALT = {"ad1": {"31.1": {"z": "Ein Gähnen hält man zurück, so gut man kann. Der Prophet (sas) führt es auf den Šayṭān zurück, der über den Gähnenden lacht.", "q": [{"n": "Ṣaḥīḥ al-Buḫārī 6223", "von": "Abū Hurayrah", "l": "bukhari:6223"}], "w": "Šayṭān lachen auslachen zurückhalten Hurayrah Buchari"}, "31.2": {"z": "Beim Gähnen kommt die Hand vor den Mund, weil sonst der Šayṭān hineingelangt. Eine zweite Überlieferung nennt dabei ausdrücklich das Gebet.", "q": [{"n": "Ṣaḥīḥ Muslim 2995", "von": "Abū Saʿīd al-Ḫudrī", "l": "muslim:2995a"}, {"n": "Ṣaḥīḥ Muslim 2994", "von": "beim Gebet", "l": "muslim:2995c", "h": "So steht die Nummer im Buch. Auf sunnah.com ist es 2995."}], "w": "Šayṭān Gebet beten Bedecken Zuhalten Khudri"}}};
