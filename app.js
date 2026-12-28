@@ -102,7 +102,7 @@ class Component extends DCLogic {
     const fam = book.slice(0, book.length - 1), ex = ad ? ad.ex : book === 'ae0' ? EXAE0 : book === 'ae4' ? EXAE4 : book === 'ae3' ? EXAE3 : book === 'ae2' ? EXAE2 : ae ? EXAE : EX;
     return {
       q, hasQ: q.length > 0, title: info[1], title2: info[2], arab: info[3], fs: ad ? '30px' : book === 'ae0' ? '25px' : book === 'f0' ? '30px' : ae ? '27px' : '36px', fa: ae ? '27px' : '36px',
-      best, stich, alleDa: best >= ganz - 0.01, direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
+      karte: (r) => card(r), best, stich, alleDa: best >= ganz - 0.01, direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
       live: typed && !done, tips: D.concat(N).slice(0, ae ? 4 : 5), allText: total === 1 ? '1 Treffer anzeigen' : 'Alle ' + total + ' Treffer anzeigen',
       idle: !typed || (done && none), idleText: !DATA[book].length ? 'Hier fehlt noch das Inhaltsverzeichnis.' : typed ? 'Dazu habe ich nichts gefunden.' : 'Was möchtest du wissen?',
       all: () => this.setState({ done: true }), key: (e) => { if (e.key === 'Enter') this.setState({ done: true }); },
@@ -136,6 +136,31 @@ function sucheAlle(q) {
   return { gruppen, nah, stich, alleDa, zahl: gruppen.reduce((n, g) => n + g.karten.length, 0) + nah.length };
 }
 
+// ---------- Inhaltsverzeichnis zum Stoebern ----------
+const gross = (t) => t.replace(/^Das Benehmen |^Verhaltensregeln /, '').replace(/^./, (c) => c.toUpperCase());
+// Kapitel, bei denen im Buch keine Seitenzahl steht
+const OHNE_SEITE = { ae4: { 'Kapitel I': 'Die Menschen von al-A\u2019raf und andere', 'Kapitel II': 'Das Paradies', 'Kapitel III': 'Die Bewohner des Paradieses' } };
+// Ergebnis: [{ nr, titel, s, kopf, zeilen: [{ nr, r, fett }] }], jede Zeile aus DATA kommt genau einmal vor
+function kapitel(id, reihen = DATA[id]) {
+  const liste = { ae1: AE1, ae2: AE2, ae3: AE3, ae4: AE4, ad1: ADAB, gr1: GRUND }[id], aus = [];
+  if (!liste) return reihen.length ? [{ nr: '', titel: 'Frage ' + (reihen[0][6] || reihen[0][0]) + ' bis ' + (reihen[reihen.length - 1][6] || reihen[reihen.length - 1][0]), s: reihen[0][1], zeilen: reihen.map((r) => ({ nr: String(r[6] || r[0]), r })) }] : [];
+  let letztes = null;
+  liste.forEach((e, i) => {
+    const r = reihen[i], schl = id === 'ad1' ? e.k.split('.')[0] : id === 'gr1' ? e.n : e.k;
+    if (schl !== letztes) {
+      letztes = schl;
+      const roem = /^Kapitel ([IV]+)$/.exec(e.k), ohne = (OHNE_SEITE[id] || {})[e.k];
+      const k = { nr: id === 'ad1' ? schl : id === 'gr1' ? (e.h ? String(e.n) : '') : roem ? roem[1] : '', zeilen: [], s: e.s };
+      k.titel = e.h ? (id === 'ad1' ? gross(e.t) : e.t) : ohne || (e.k === 'Vorspann' ? 'Vorwort und Autor' : e.k);
+      aus.push(k);
+      if (e.h) { k.kopf = r; return; }
+    }
+    const nr = id === 'ad1' ? e.k : id === 'gr1' ? (/^Kapitel \d+, ([^:]+)/.exec(e.k) || ['', ''])[1].replace(/[()]/g, '') : '';
+    aus[aus.length - 1].zeilen.push({ nr, r, fett: !!e.h });
+  });
+  return aus;
+}
+
 // ---------- Anzeige ----------
 const LISTE = [
   { reihe: ['f1', 'f2'], alle: 'f0', knopf: 'Beide Bände durchsuchen', titel: 'Fatāwā', ar: 'فتاوى', wer: 'Scheich Uthaymīn, 2 Bände', klein: { f1: 'Frage 33–44' } },
@@ -166,6 +191,16 @@ const app = new Component({});
 const feld = $('suche');
 app.setState = (neu) => { Object.assign(app.state, neu); if (neu.done && document.activeElement === feld) feld.blur(); zeigen(); };
 
+const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach(([k, v]) => s.setAttribute(k, v)); p.setAttribute('d', d); s.append(p); return s; };
+
+// Stelle teilen: Buch, Titel und Seite als Text
+const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p;
+async function teilen(c, knopf) {
+  const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = 'Teilen'; }, 1800); };
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); melden('Kopiert'); } catch (e) { melden('Geht hier nicht'); }
+}
+
 // Blatt von unten mit der Seitenzahl
 let blatt = null, letzter = null;
 function blattAuf(c) {
@@ -175,7 +210,7 @@ function blattAuf(c) {
     el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
     el('h2', { style: 'font-size:' + c.fs }, c.t),
     el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))),
-    el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück zu den Treffern'));
+    el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
   $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
   document.body.classList.add('zu'); $('buch').inert = $('start').inert = true;
   bogen.focus({ preventScroll: true });
@@ -192,6 +227,37 @@ const treffer = (h, wo) => el('button', { class: 'karte treffer', onclick: () =>
   el('span', { class: 'blatt' }, 'Seite', el('b', {}, String(h.p))));
 
 const hinweis = () => el('p', { class: 'hinweis' }, 'Kein Eintrag hat alle deine Wörter zusammen. Das passt am ehesten:');
+// Inhaltsverzeichnis: Kapitel zum Aufklappen
+const offen = new Set();
+function verzeichnis(id) {
+  const teile0 = /0$/.test(id) ? BOOKS.filter((b) => b[0] !== id && b[0].slice(0, -1) === id.slice(0, -1)).map((b) => [b[0], DATA[id].filter((r) => r[5] === b[0]), b[2]]) : [[id, DATA[id]]];
+  const kopf = el('div', { class: 'vkopf' }, el('h2', {}, 'Inhaltsverzeichnis')), box = [kopf], alle = [];
+  teile0.forEach(([band, reihen, name]) => {
+    if (name) box.push(el('h3', {}, name, el('small', {}, THEMA[band] && id !== 'f0' ? THEMA[band] : '')));
+    if (!reihen.length) { box.push(el('p', { class: 'probier' }, 'Folgt noch.')); return; }
+    const karte = el('div', { class: 'karte verz' });
+    kapitel(band, reihen).forEach((k, i) => {
+      const schl = band + '-' + i, zeile = (z) => el('button', { class: 'ez' + (z.fett ? ' fett' : ''), onclick: () => blattAuf(app.renderVals().karte(z.r)) }, z.nr ? el('span', { class: 'nr' }, z.nr) : null, el('span', { class: 't' }, z.r[2]), el('b', {}, String(z.r[1])));
+      const eins = !k.zeilen.length ? k.kopf : !k.kopf && k.zeilen.length === 1 ? k.zeilen[0].r : null;
+      if (eins) { karte.append(el('div', { class: 'kapitel' }, el('button', { class: 'kap direkt', onclick: () => blattAuf(app.renderVals().karte(eins)) }, el('span', { class: 'nr' }, k.nr), el('span', { class: 't' }, k.titel), el('span', { class: 'ab' }, 'S. ' + k.s)))); return; }
+      const innen = el('div', { class: 'innen' }), falte = el('div', { class: 'falte' }, innen);
+      const knopf = el('button', { class: 'kap', 'aria-expanded': 'false', onclick: () => setzen(!offen.has(schl)) }, el('span', { class: 'nr' }, k.nr), el('span', { class: 't' }, k.titel), el('span', { class: 'ab' }, (OHNE_SEITE[band] || {})['Kapitel ' + k.nr] ? '' : 'S. ' + k.s), zeichen('m4 6 4 4 4-4'));
+      const setzen = (auf, sofort) => {
+        if (auf && !innen.childElementCount) innen.append(...k.zeilen.map(zeile));
+        if (auf && !sofort) falte.offsetHeight;
+        offen[auf ? 'add' : 'delete'](schl); knopf.setAttribute('aria-expanded', String(auf)); falte.classList.toggle('auf', auf); falte.inert = !auf; stand();
+      };
+      falte.inert = true; alle.push({ schl, setzen }); karte.append(el('div', { class: 'kapitel' }, knopf, falte));
+    });
+    box.push(karte);
+  });
+  const ganz = el('button', { onclick: () => { const zu = alle.every((a) => offen.has(a.schl)); alle.forEach((a) => a.setzen(!zu)); } }, 'Alle öffnen');
+  const stand = () => { ganz.textContent = alle.every((a) => offen.has(a.schl)) ? 'Alle schließen' : 'Alle öffnen'; };
+  if (alle.length > 1) kopf.append(ganz);
+  if (alle.length === 1) offen.add(alle[0].schl);
+  alle.forEach((a) => { if (offen.has(a.schl)) a.setzen(true, true); });
+  return alle.length ? box : [];
+}
 function zeigen() {
   const v = app.renderVals();
   $('titel').style.fontSize = v.fs; $('titel').replaceChildren(v.title + ' ', el('i', {}, v.title2));
@@ -209,7 +275,7 @@ function zeigen() {
   if (v.hasDirect && teilweise) inhalt.push(hinweis());
   if (v.hasDirect) inhalt.push(el('h2', {}, teilweise ? 'Passt zum Teil' : 'Passt direkt'), ...v.direct.map((h) => treffer(h)));
   if (v.hasNear) inhalt.push(el('h2', {}, v.stich && v.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...v.near.map((h) => treffer(h)));
-  if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('p', { class: 'probier' }, 'Probier zum Beispiel:'), ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t))); }
+  if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('div', { class: 'beispiele' }, ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t)))); if (!v.hasQ) inhalt.push(...verzeichnis(app.state.book)); }
   $('inhalt').replaceChildren(...inhalt);
 }
 

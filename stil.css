@@ -120,6 +120,35 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .stand+.gruppe{margin-top:0}
 .mehr{text-align:center;font-weight:600}
 
+/* Inhaltsverzeichnis */
+.beispiele{display:flex;flex-wrap:wrap;gap:8px}
+.beispiele .bsp{min-height:44px;padding:9px 15px;font-size:14px}
+.vkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;min-height:44px}
+.vkopf button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}
+.inhalt h3{margin:8px 0 0;font-size:16px;font-weight:600;line-height:1.35}
+.inhalt h3 small{display:block;font-size:13px;font-weight:400;color:var(--grau)}
+.verz{overflow:hidden}
+.kapitel+.kapitel{border-top:1px solid var(--linie)}
+.kap,.ez{display:flex;align-items:center;width:100%;border:0;background:transparent;text-align:left;transition:background-color var(--weich),color var(--weich)}
+.kap{gap:10px;min-height:56px;padding:10px 14px 10px 16px}
+.kap .nr{flex-shrink:0;min-width:20px;font-size:14px;font-weight:600;color:var(--gold)}
+.kap .nr:empty{display:none}
+.kap .t{flex:1;min-width:0;font-family:var(--serif);font-size:17px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.kap .ab{flex-shrink:0;font-size:13px;color:var(--grau);font-variant-numeric:tabular-nums}
+.kap.direkt{padding-right:42px}
+.kap svg{flex-shrink:0;color:var(--grau);transition:transform var(--weich)}
+.kap[aria-expanded=true] svg{transform:rotate(180deg)}
+.falte{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
+.falte.auf{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .32s cubic-bezier(.2,.7,.2,1),visibility 0s}
+.innen{overflow:hidden;min-height:0;background:#fdfcfa}
+.ez{gap:10px;min-height:46px;padding:9px 16px;border-top:1px solid #f3efe7}
+.ez .nr{flex-shrink:0;min-width:34px;font-size:12.5px;color:var(--grau);font-variant-numeric:tabular-nums}
+.ez .t{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:break-word}
+.ez b{flex-shrink:0;min-width:34px;text-align:right;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.ez.fett .t{font-weight:600}
+.tasten{display:flex;gap:10px}
+.tasten .fertig{flex:1.4}
+.teilen{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1px solid #d9d0bf;border-radius:26px;background:#fff;font-size:16px;font-weight:600;transition:transform var(--weich),background-color var(--weich),border-color var(--weich)}
 /* gefundene Woerter im Titel */
 .treffer .t mark{font-weight:inherit}
 .hinweis{margin:0;font-size:15px;line-height:1.45;color:var(--grau)}
@@ -144,7 +173,7 @@ a.karte:hover,.treffer:hover{transform:translateY(-2px);border-color:var(--goldr
 .chips button[aria-pressed=true]:hover,.fertig:hover{background:#3b3224}
 .chips button[aria-pressed=true]:hover{border-color:#3b3224}
 .suche:hover{border-color:var(--goldrand);box-shadow:0 3px 14px rgba(60,46,20,.07)}
-.tipp:hover,.alle:hover{background:var(--hauchgold)}
+.tipp:hover,.alle:hover,.kap:hover,.ez:hover,.teilen:hover{background:var(--hauchgold)}
 .zurueck:hover,.stand button:hover{color:var(--gold)}
 .stand button:hover{color:var(--tinte)}
 .zurueck:hover svg{transform:translateX(-3px)}
@@ -155,7 +184,8 @@ a.karte.druck,.treffer.druck,.bsp.druck,.chips button.druck,.fertig.druck,.tipp.
 a.karte.druck,.treffer.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand);box-shadow:none}
 .bsp.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand)}
 .chips button.druck,.fertig.druck{transform:scale(.96)}
-.tipp.druck,.alle.druck{background:#f5eee0}
+.tipp.druck,.alle.druck,.kap.druck,.ez.druck{background:#f5eee0;transition-duration:.09s}
+.teilen.druck{transform:scale(.96);background:var(--hauchgold)}
 .baende a.druck::before{opacity:1;transition-duration:.09s}
 .baende a.druck .cover{transform:scale(.95)}
 .zurueck.druck,.stand button.druck{opacity:.6}
