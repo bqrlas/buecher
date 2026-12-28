@@ -25,7 +25,7 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .titel{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .titel .ar{flex-shrink:0;line-height:1.3}
 /* Meine Buecher */
-#start .kopf{padding-top:calc(36px + env(safe-area-inset-top));padding-bottom:22px}
+#start .kopf{padding-top:calc(36px + env(safe-area-inset-top));padding-bottom:4px}
 #start h1{font-size:38px}#start .titel .ar{font-size:34px}
 .liste{padding:4px var(--rand) 0;display:flex;flex-direction:column;gap:12px}
 .karte{border-radius:20px;border:1px solid var(--linie);background:#fff;box-shadow:0 1px 3px rgba(40,32,20,.04);color:var(--tinte);text-decoration:none}
@@ -36,20 +36,25 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .klein{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--grau)}
 .cover{display:block;object-fit:cover;border-radius:4px 7px 7px 4px;flex-shrink:0;background:#eee9e0;box-shadow:0 1px 2px rgba(40,32,20,.18),0 5px 12px rgba(40,32,20,.14)}
 .buch .cover{width:78px;height:104px}
-.reihe{padding:0 14px 14px}
+.reihe{padding:0 14px 4px}
 .reihe .oben{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .reihe .oben b{font-family:var(--serif);font-size:19px;line-height:1.2;font-weight:500}
 .reihe .oben .ar{flex-shrink:0;font-size:21px}
 .reihe .klein{margin:1px 0 0}
 .kopfzeile{display:block;padding:12px 0;color:inherit;text-decoration:none}
 .zusammen{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--gold)}
-.baende{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.baende a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--tinte);font-size:14px;font-weight:500;text-align:center}
-.baende .cover{width:100%;height:auto;aspect-ratio:3/4;border-radius:3px 7px 7px 3px}
+.baende{border-top:1px solid var(--linie)}
+.baende a{display:flex;align-items:center;gap:14px;padding:10px 0;text-decoration:none;color:var(--tinte)}
+.baende a+a{border-top:1px solid var(--linie)}
+.baende .cover{width:45px;height:60px;border-radius:2px 5px 5px 2px}
+.baende span{flex:1;min-width:0}
+.baende b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.baende small{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--grau)}
 a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 /* Buch */
 .zurueck{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-right:12px;font-size:15px;font-weight:500;text-decoration:none;color:var(--tinte)}
 #buch .titel{margin-top:8px}
+.thema{position:relative;margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--grau)}
 .chips{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chips button{min-height:44px;padding:0 15px;white-space:nowrap;border:1px solid var(--linie);border-radius:22px;font-size:14px;font-weight:600;background:#fff}
 .chips button[aria-pressed=true]{background:var(--tinte);color:#fff;border-color:var(--tinte)}
@@ -103,3 +108,9 @@ a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 @keyframes hoch{from{transform:translateY(60px)}}
 @media(prefers-reduced-motion:reduce){.decke,.bogen{animation:none}}
 @media(max-width:350px){.chips.viele{gap:4px}.chips.viele button{font-size:13px;padding:0 4px}#start h1{font-size:32px}.titel{flex-wrap:wrap}.buch b{font-size:20px}}
+.gruppe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+.gruppe small{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--grau)}
+.stand{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--grau)}
+.stand button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}
+.stand+.gruppe{margin-top:0}
+.mehr{text-align:center;font-weight:600}
