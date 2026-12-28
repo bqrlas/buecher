@@ -82,7 +82,7 @@ class Component extends DCLogic {
     if (ae) {
       const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
       const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
-        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].z + ' ' + r[7].w) : [];
+        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].q.map((q) => q.d).join(' ') + ' ' + r[7].w) : [];
         const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : it.length && has(it, i) ? 0.7 : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i) && !has(it, i)), text = words.some((w, i) => !has(tk, i) && has(it, i));
         return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, text, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
       const max = best = Math.max(0, ...list.map((x) => x.n));
@@ -194,16 +194,17 @@ app.setState = (neu) => { Object.assign(app.state, neu); if (neu.done && documen
 const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach(([k, v]) => s.setAttribute(k, v)); p.setAttribute('d', d); s.append(p); return s; };
 
 // Stelle teilen: Buch, Titel und Seite als Text
-const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? '\n\nKurz zusammengefasst: ' + c.inhalt.z + '\nQuellen: ' + c.inhalt.q.map((q) => q.n).join(', ') : '');
+const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? c.inhalt.q.map((q) => '\n\n' + q.a + '\n' + q.d + '\n' + q.n + ', sunnah.com/' + q.l).join('') : '');
 async function teilen(c, knopf) {
   const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = 'Teilen'; }, 1800); };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); melden('Kopiert'); } catch (e) { melden('Geht hier nicht'); }
 }
 
-// Kurz zusammengefasst, mit Quellen zum Nachschlagen
-const kurzText = (i) => el('div', { class: 'kurz' }, el('p', { class: 'marke' }, 'Kurz zusammengefasst'), el('p', { class: 'satz' }, i.z),
-  el('ul', {}, ...i.q.map((q) => el('li', {}, el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('span', {}, el('b', {}, q.n), el('small', {}, q.von)), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', {}, q.h) : null))));
+// Hadithe zur Stelle: arabischer Wortlaut, Uebersetzung, Quelle zum Nachschlagen
+const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('section', {}, el('p', { class: 'marke' }, q.von), ar(q.a, 'p'), el('p', { class: 'satz' }, q.d),
+  el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('b', {}, q.n), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', { class: 'marke' }, q.h) : null)),
+  el('p', { class: 'marke' }, 'Deutsch aus dem Arabischen übersetzt, nicht der Wortlaut des Buches.'));
 
 // Blatt von unten mit der Seitenzahl
 let blatt = null, letzter = null;
@@ -212,8 +213,8 @@ function blattAuf(c) {
   blatt = c; history.pushState({ blatt: 1 }, '');
   const bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
     el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
-    el('h2', { style: 'font-size:' + c.fs }, c.t), c.inhalt ? kurzText(c.inhalt) : null,
-    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))),
+    el('h2', { style: 'font-size:' + c.fs }, c.t),
+    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))), c.inhalt ? hadithe(c.inhalt) : null,
     el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
   $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
   document.body.classList.add('zu'); $('buch').inert = $('start').inert = true;
