@@ -138,7 +138,7 @@ function sucheAlle(q) {
 
 // ---------- Anzeige ----------
 const LISTE = [
-  { reihe: ['f1', 'f2'], alle: 'f0', knopf: 'Beide Bände durchsuchen', titel: 'Fatāwā', ar: 'فتاوى', wer: 'Scheich Uthaymīn, 2 Bände', klein: { f1: 'Frage 33 bis 44, der Rest folgt noch' } },
+  { reihe: ['f1', 'f2'], alle: 'f0', knopf: 'Beide Bände durchsuchen', titel: 'Fatāwā', ar: 'فتاوى', wer: 'Scheich Uthaymīn, 2 Bände', klein: { f1: 'Frage 33–44' } },
   { reihe: ['ae1', 'ae2', 'ae3', 'ae4'], alle: 'ae0', knopf: 'Alle 4 Bände durchsuchen', titel: 'Der Anfang und das Ende', ar: 'البداية والنهاية', wer: 'Ibn Kathir, 4 Bände', klein: THEMA },
   { id: 'ad1', titel: 'Das islamische Benehmen', ar: 'الآداب الشرعية', wer: 'Waheed Bali' },
   { id: 'gr1', titel: 'Die Grundlagen der Methodik', ar: 'أصول دعوة السلف', wer: 'Issam Benhamed' }
@@ -158,7 +158,7 @@ LISTE.forEach((b) => {
   const info = zahl ? b.wer + ', ' + zahl + ' Einträge' : 'Inhaltsverzeichnis fehlt noch';
   $('liste').append(b.reihe
     ? el('div', { class: 'karte reihe' }, el('a', { class: 'kopfzeile', href: '#' + b.alle }, el('span', { class: 'oben' }, el('b', {}, b.titel), ar(b.ar)), el('span', { class: 'klein' }, info), el('span', { class: 'zusammen' }, b.knopf)),
-      el('div', { class: 'baende' }, ...b.reihe.map((id, i) => el('a', { href: '#' + id, 'aria-label': b.titel + ', Band ' + (i + 1) }, cover(id), el('span', {}, el('b', {}, 'Band ' + (i + 1)), el('small', {}, DATA[id].length ? b.klein[id] || DATA[id].length + ' Einträge' : 'Inhaltsverzeichnis fehlt noch'))))))
+      el('div', { class: 'baende ' + (b.reihe.length > 2 ? 'vier' : 'zwei') }, ...b.reihe.map((id, i) => el('a', { href: '#' + id, 'aria-label': b.titel + ', Band ' + (i + 1) }, cover(id), el('span', {}, el('b', {}, 'Band ' + (i + 1)), el('small', {}, (DATA[id].length ? b.klein[id] || DATA[id].length + ' Einträge' : 'Folgt noch').replace(/Auferstehung/g, 'Auf\u00aderstehung')))))))
     : el('a', { class: 'karte buch', href: '#' + b.id }, cover(b.id), el('div', {}, ar(b.ar, 'div'), el('b', {}, b.titel), el('span', { class: 'klein' }, info))));
 });
 
