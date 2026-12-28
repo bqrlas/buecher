@@ -1,0 +1,207 @@
+'use strict';
+// ---------- Suche (sucht nur im Inhaltsverzeichnis, erfindet keine Antworten) ----------
+class DCLogic { constructor(p) { this.props = p; } }
+const BOOKS = [['f1', 'Fatāwā', 'Band 1', 'فتاوى'], ['f2', 'Fatāwā', 'Band 2', 'فتاوى'], ['ae0', 'Der Anfang und das Ende', 'Band\u00a01–4', 'البداية والنهاية', 'Alle'], ['ae1', 'Der Anfang und das Ende', 'Band 1', 'البداية والنهاية'], ['ae2', 'Der Anfang und das Ende', 'Band 2', 'البداية والنهاية'], ['ae3', 'Der Anfang und das Ende', 'Band 3', 'البداية والنهاية'], ['ae4', 'Der Anfang und das Ende', 'Band 4', 'البداية والنهاية'], ['ad1', 'Das islamische', 'Benehmen', 'الآداب الشرعية'], ['gr1', 'Die', 'Grundlagen', 'أصول دعوة السلف']];
+// [passt direkt, aehnliches Thema] je Frage
+const TERMS = {
+  33: [['gesicht', 'wajh', 'paradies'], ['dua', 'bittgebet', 'bitten']],
+  34: [['erhor', 'beantwort'], ['dua', 'bittgebet', 'bete']],
+  35: [['witz', 'spass', 'scherz', 'lehrer'], ['dua', 'bittgebet']],
+  36: [['ikhlas', 'ichlas', 'aufrichtig', 'absicht', 'niyya', 'riya', 'angeb'], ['gottesdienst']],
+  37: [['hoffnung', 'hoffen', 'angst', 'furcht'], []],
+  38: [['zuflucht', 'schutz'], ['quran', 'koran']],
+  39: [['vertrau', 'gottvertrau', 'tawakkul'], ['ursache', 'mittel', 'arbeit']],
+  40: [['ursache', 'wirkung', 'mittel'], ['vertrau', 'gottvertrau', 'tawakkul']],
+  41: [['ruqya', 'rukya', 'umhang', 'hals'], ['amulett', 'glucksbring', 'talisman', 'krank', 'heil', 'quran', 'koran']],
+  42: [['ruqya', 'rukya'], ['vertrau', 'gottvertrau', 'tawakkul', 'heil']],
+  43: [['glucksbring', 'amulett', 'talisman', 'aberglaub'], ['ruqya', 'rukya', 'umhang', 'hals']],
+  44: [['nafth', 'naft', 'pust', 'wasser'], ['ruqya', 'rukya', 'krank', 'heil']]
+};
+const STOP = new Set('jemand welcher welche welches sas kann mich sich dich man wann kommt gibt tag sagt sagte macht passiert darf man ich ist sind war wird werden der die das den dem des ein eine einen einem einer mein meine dein und oder nicht nur bei mit auf auch aus als wie was wer wo warum wieso wenn dass fur von vom zum zur uber unter etwas es er sie wir muss kann soll haben hat habe erlaubt verboten urteil tragen machen anderes beim ins im in am an um zu sich reicht'.split(' '));
+const EX = ['Darf ich einen Glücksbringer tragen?', 'Warum wird mein Dua nicht erhört?', 'Reicht Gottvertrauen oder muss ich handeln?'];
+const norm = (s) => s.toLowerCase().replace(/nicht-muslim/g, 'nichtmuslim').normalize('NFD').replace(/[\u0300-\u036f\u02be\u02bf'’‘]/g, '').replace(/ß/g, 'ss').replace(/ue/g, 'u').replace(/oe/g, 'o').replace(/ae/g, 'a');
+// Gleiche Bedeutung, andere Woerter
+const SYN = ['dajjal dadschal daddschal antichrist', 'isa jesus masih messias christus', 'stund jungst qiyama kiyama weltuntergang endzeit untergeht', 'yajuj majuj gog magog yadschudsch madschudsch', 'versuchung fitna prufung', 'gotz schirk shirk', 'romer rom byzan konstantinopel istanbul', 'madina medina', 'mekka makka', 'kabah kaba kaaba', 'kalif khalifah chalifa kalifat', 'holl jahannam dschahannam', 'paradies jannah dschanna', 'besitz geld reichtum vermogen reich', 'sterb stirbt tod tot tote', 'ermord mord', 'krieg schlacht kampf bekampf', 'quran koran', 'spalt sekte', 'tier dabba', 'rauch dukhan', 'prophet gesandt muhammad', 'dari tamim jassasah', 'perser persisch', 'aufersteh wiederaufersteh auferweck', 'abu bakr', 'haud becken', 'waag mizan', 'horn posaun', 'fursprach shafa schafa', 'nuh noah', 'ibrahim abraham', 'zakah zakat', 'sirat bruck', 'hochmut stolz arrogan', 'abrechnung hisab rechenschaft', 'gebet salah', 'bild foto statue malen', 'speise essen nahrung', 'heiss hitze', 'gewand kleid angekleid', 'durst trink trank', 'duft parfum geruch', 'schloss palast', 'heirat verheirat ehe', 'blick sehen sieht', 'frau ehefrau', 'hur huris jungfrau', 'charakt akhlaq achlaq'].map((g) => g.split(' '));
+const AR = [['haud', 'الحوض'], ['becken', 'الحوض'], ['kauthar', 'الكوثر'], ['waage', 'الميزان'], ['horn', 'النفخ في الصور'], ['zakah', 'الزكاة'], ['nuh', 'نوح'], ['ibrahims', 'إبراهيم'], ['sirat', 'الصراط'], ['shirk', 'الشرك'], ['gebet', 'الصلاة'], ['abrechnung', 'الحساب'], ['schatten', 'الظل'], ['wiederaufersteh', 'البعث'], ['fursprache', 'الشفاعة'], ['dajjal', 'الدجال'], ['mahdi', 'المهدي'], ['yajuj', 'يأجوج ومأجوج'], ['sayyad', 'ابن صياد'], ['isa', 'عيسى ابن مريم'], ['kabah', 'الكعبة'], ['tier', 'الدابة'], ['rauch', 'الدخان'], ['sonne', 'طلوع الشمس'], ['rom', 'الروم'], ['konstant', 'القسطنطينية'], ['khalif', 'الخلفاء'], ['kalif', 'الخلافة'], ['wissen', 'العلم'], ['madin', 'المدينة'], ['holl', 'النار'], ['paradies', 'الجنة'], ['zeichen', 'علامات الساعة'], ['stund', 'الساعة'], ['jungst', 'يوم القيامة'], ['versuchung', 'الفتن'], ['fitnah', 'الفتن'], ['hadith', 'الحديث'], ['feuer', 'النار']];
+const EXAE4 = ['Was essen die Bewohner im Paradies?', 'Werden wir Allah im Paradies sehen?', 'Was ist die höchste Stufe?'];
+const AR4 = [['araf', 'الأعراف'], ['firdaus', 'الفردوس'], ['kauthar', 'الكوثر'], ['hur', 'الحور العين'], ['tore', 'أبواب الجنة'], ['fluss', 'أنهار الجنة'], ['baume', 'أشجار الجنة'], ['fruchte', 'ثمار الجنة'], ['speise', 'طعام أهل الجنة'], ['wohlgefallen', 'رضوان الله'], ['blick', 'رؤية الله'], ['stufe', 'درجات الجنة']];
+const EXAE3 = ['Wie heiß ist die Hölle?', 'Wer kommt ohne Abrechnung ins Paradies?', 'Was ist der Sirat?'];
+const EXAE2 = ['Was ist der Haud?', 'Was ist am schwersten auf der Waage?', 'Wer trinkt vom Haud?'];
+const EXAE = ['Wie schütze ich mich vor dem Dajjal?', 'Welche Zeichen kommen vor der Stunde?', 'Wer tötet den Dajjal?'];
+const SRC = {"f1": "cover-fatawa-1.jpg", "f2": "cover-fatawa-2.jpg", "ae1": "cover-anfang-1.jpg", "ae2": "cover-anfang-2.jpg", "ae3": "cover-anfang-3.jpg", "ae4": "cover-anfang-4.jpg", "ad1": "cover-benehmen.jpg", "gr1": "cover-grundlagen.jpg"};
+const KEEP = new Set(['essen', 'malen']);
+const stem = (w) => w.length > 4 && !KEEP.has(w) ? w.replace(/(en|et|er|es|em|e|t|(?<=[rl])n|s)$/, '') : w;
+[['ae1', AE1], ['ae2', AE2], ['ae3', AE3], ['ae4', AE4]].forEach(([id, list]) => { DATA[id] = list.map((e, i) => {
+  const w = norm(e.t).split(/[^a-z0-9]+/), both = id === 'ae4' && w.some((x) => x.startsWith('paradies')) && w.some((x) => x.startsWith('holl')), hit = both ? ['', 'الجنة والنار'] : (id === 'ae4' ? AR4.concat(AR) : AR).find((a) => w.some((x) => x === a[0] || (a[0].length > 3 && x.startsWith(a[0])) || (a[0] === 'rom' && x.startsWith('rom'))));
+  return [i + 1, e.s, e.t, e.k + (e.h ? ', Überschrift' : ''), hit ? hit[1] : e.k === 'Kapitel I' ? 'الفتن' : e.k === 'Vorspann' ? 'مقدمة' : id === 'ae4' ? 'الجنة' : id === 'ae3' ? (e.k === 'Kapitel III' ? 'النار' : e.k === 'Kapitel IV' ? 'الشفاعة' : 'الحساب') : id === 'ae2' ? 'يوم القيامة' : 'أشراط الساعة'];
+}); });
+// Alle vier Baende zusammen; r[5] merkt sich den Band
+DATA.ae0 = [1, 2, 3, 4].flatMap((b) => DATA['ae' + b].map((r) => [b * 1000 + r[0], r[1], r[2], 'Band ' + b + ', ' + r[3], r[4], 'ae' + b]));
+const EXAE0 = ['Wer tötet den Dajjal?', 'Was ist der Sirat?', 'Was essen die Bewohner im Paradies?'];
+const ADAR = ['الأدب', 'الاستيقاظ', 'الطعام', 'الشراب', 'قضاء الحاجة', 'اللباس', 'الزينة', 'المشي', 'الكلام', 'المزاح', 'السلام', 'بر الوالدين', 'الأخوة', 'صلة الرحم', 'الضيافة', 'الجار', 'النكاح', 'النصيحة', 'النفس', 'الدعاء', 'النوم', 'الجمعة', 'تلاوة القرآن', 'المسجد', 'الرؤيا', 'العلماء', 'المرض', 'الاحتضار', 'الخلاف', 'العطاس', 'التثاؤب', 'غير المسلمين'];
+DATA.ad1 = ADAB.map((e, i) => [i + 1, e.s, e.t, e.h ? 'Kapitel ' + e.k : e.k + ', ' + e.c.replace(/^Das Benehmen |^Verhaltensregeln /, '').replace(/^./, (c) => c.toUpperCase()), ADAR[parseInt(e.k, 10) - 1], e.c]);
+const EXAD = ['Darf man im Stehen trinken?', 'Was sagt man, wenn jemand niest?', 'Darf ein Mann Gold tragen?'];
+const SYNAD = ['dua bittgebet bittgebete', 'aufrichtig ikhlas ichlas', 'toilett klo wc notdurft urin pinkel geschaft', 'laster ghiba gheeba lasterei', 'lug luge gelogen', 'quran koran', 'gruss friedensgruss begruss salam gegrusst', 'gumuah freitag jumuah jumua dschumua', 'wudu gebetswaschung waschung', 'geschwist bruder schwester', 'sadaqa spende spenden', 'nasiha ratschlag', 'dhikr gedenk gedenken', 'schminke makeup schmink', 'saytan shaytan schaitan satan teufel', 'ginn jinn dschinn', 'kuffar nichtmuslim kafir unglaubig christ', 'siwak miswak zahn', 'mahr brautgabe brautgeld morgengabe', 'walima hochzeit', 'menstruation periode', 'moschee masjid', 'grab friedhof', 'beerdigung begrabnis janaza', 'feiertag weihnacht silvester ostern', 'parfum duft', 'adhan gebetsruf', 'nies niest', 'gahn gahnt', 'traum traume getraumt', 'testament wasiya', 'handschlag schuttel', 'kleidung gewand anzieh hose kleid', 'eltern mutter vater', 'ehepartner ehefrau ehemann ehe heirat', 'spass scherz witz', 'nachbar nachbarin', 'gast besuch gaste gasten', 'wali vormund', 'krank krankheit', 'sterb tot tod toten gestorben', 'gebet beten salah nachtgebet', 'gelehrt scheich', 'streit streiten', 'schlaf schlafen schlafengeh', 'dusch ghusl', 'gold goldring', 'weinen weint'].map((g) => g.split(' '));
+const GRAR = ['مقدمة', 'منهج السلف', 'اتباع السلف', 'العقيدة', 'الكتاب والسنة', 'التوحيد', 'الشرك', 'الاتباع', 'البدعة', 'طلب العلم', 'التصفية والتربية', 'التزكية', 'الحديث', 'الحزبية', 'خاتمة'];
+const GRW = [['hawarig', 'الخوارج'], ['rawafid', 'الروافض'], ['qadariyyah', 'القدرية'], ['murgiah', 'المرجئة'], ['mutazilah', 'المعتزلة'], ['gahmiyyah', 'الجهمية'], ['asairah', 'الأشاعرة'], ['halaf', 'الخلف'], ['sekten', 'الفرق'], ['gruppen', 'الفرق'], ['gefahrte', 'الصحابة'], ['gefahrten', 'الصحابة'], ['kalam', 'علم الكلام'], ['verstand', 'العقل'], ['verstandes', 'العقل'], ['eigenschaften', 'الأسماء والصفات'], ['muslimen', 'غير المسلمين'], ['nichtmuslimen', 'غير المسلمين'], ['blindfolgens', 'التقليد'], ['taqlid', 'التقليد'], ['anbetung', 'العبادة'], ['standhaftigkeit', 'الثبات'], ['aqidah', 'العقيدة'], ['tafsir', 'التفسير'], ['fiqh', 'الفقه'], ['geschichte', 'السيرة والتاريخ'], ['tasfiyah', 'التصفية'], ['tarbyah', 'التربية'], ['ahlaq', 'الأخلاق'], ['daif', 'الحديث الضعيف'], ['schwacher', 'الحديث الضعيف'], ['sunnah', 'السنة'], ['quran', 'القرآن']];
+DATA.gr1 = GRUND.map((e, i) => { const w = norm(e.t).split(/[^a-z0-9]+/), hit = !e.h && GRW.find((a) => w.includes(a[0])); return [i + 1, e.s, e.t, e.k + (e.h ? ', Überschrift' : ''), hit ? hit[1] : GRAR[e.n], e.c]; });
+const EXGR = ['Was ist Taqlid?', 'Was sind die Kategorien des Tauhid?', 'Wer sind die Khawarij?'];
+const SYNGR = ['hawarig khawarij chawaridsch charidschit kharijit khawaridsch', 'rawafid rafida rafidah rafidi schiit schia shia', 'murgiah murjia murji murdschi', 'mutazil', 'gahmiyyah jahmi dschahmi', 'asairah aschari ashari aschair ashair', 'qadariyyah qadari', 'sekte gruppe gruppierung spaltung firqa', 'taqlid blindfolg nachahm', 'bidah bida neuerung erneuer', 'sirk schirk shirk gotzendienst beigesell polytheis', 'tauhid tawhid tawheed monotheis', 'eigenschaft sifat attribut', 'aqidah aqida glaubenslehr', 'salaf vorfahr vorganger', 'manhag manhaj manhadsch methodik', 'gefahrt sahaba sahabi', 'hadit uberlieferung', 'schwach daif', 'erfund erfind maudu mawdu gefalscht', 'wissen ilm', 'tazkiyah tazkiya lauterung', 'tarbyah tarbiya erziehung erzieh', 'tasfiyah tasfiya filterung', 'quran koran', 'verstand vernunft aql', 'philosophi kalam', 'charakter ahlaq akhlaq achlaq benehmen', 'parteilich hizbiy tahazzub hizb partei fanatis', 'nichtmuslim kafir kuffar unglaubig', 'halaf khalaf chalaf', 'anbetung ibada', 'boykott hajr tabdi', 'geluste ahua', 'standhaft istiqama', 'ittiba befolg', 'widerspruch scheinwiderspruch', 'mehrdeutig mutaschabih mutashabih'].map((g) => norm(g).split(' '));
+const NEU = { ad1: { syn: SYNAD, ex: EXAD, name: 'Das islamische Benehmen' }, gr1: { syn: SYNGR, ex: EXGR, name: 'Die Grundlagen der Methodik', def: true } };
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', book: 'f1', done: false, open: null }; }
+  renderVals() {
+    const { q, book, done, open } = this.state, ad = NEU[book], alle = book === 'ae0', kurz = ad || alle, ae = ad || book.startsWith('ae');
+    const toks = (s) => norm(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(Boolean);
+    const voll = toks(q).filter((w) => w.length > 1), oder = voll.filter((w) => !STOP.has(w));
+    // steht nur ein sonst unwichtiges Wort da (z. B. "erlaubt"), wird danach gesucht
+    const all0 = oder.length ? oder : voll.filter((w) => /^(tag|tragen|urteil|erlaubt|verboten|machen|passiert)$/.test(w)), rest = all0.filter((w) => w !== 'allah');
+    const w0 = rest.length ? rest : all0;
+    // "Was ist ...?" fuehrt zuerst zur Definition
+    const w1 = w0.filter((w) => !/^(bedeut|heiss|defini)/.test(w)), isDef = !!(ad && ad.def && w1.length && (w1.length < w0.length || /^\s*was (ist|sind) (ein |eine |der |die |das )?\S+\s*\??\s*$/i.test(q)));
+    const words = isDef ? w1 : w0;
+    // je Suchwort: alle Wortanfaenge, die dasselbe meinen
+    const sets = words.map((w) => { const b = stem(w), out = [b]; if (ae) (ad ? ad.syn : SYN).forEach((g) => { if (g.some((m) => b.startsWith(m) || w.startsWith(m) || (w.length > 3 && m.startsWith(w)))) out.push(...g); }); return out; });
+    const inWord = (x, set, w) => !(x.startsWith('verstandn') && w === 'verstand') && (set.some((m) => x.startsWith(m) && (m.length > 3 || x.length < m.length + 4)) || (w.length > 3 && !KEEP.has(w) && x.includes(w)));
+    const hitWord = (t) => toks(t).some((x) => ae ? sets.some((s, i) => inWord(x, s, words[i])) : words.some((w) => x.startsWith(w) || (w.length > 3 && x.includes(w))));
+    const score = (list) => list.filter((t) => words.some((w) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))).length;
+    const info = BOOKS.find((b) => b[0] === book);
+    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : 'Frage ' + r[0], src: SRC[alle ? r[5] : book],
+      where: ad ? ad.name + ', ' + r[3] : alle ? info[1] + ', ' + r[3] : ae ? info[1] + ', ' + info[2] + ', ' + r[3] : info[1] + ' ' + info[2] + ', Frage ' + r[0], fs: r[2].length > 130 ? '19px' : r[2].length > 60 ? '22px' : '27px',
+      open: () => this.setState({ open: r[0] }),
+      parts: r[2].split(' ').map((t) => { const h = words.length && hitWord(t); return { t, fw: h ? 600 : 400, col: h ? '#94651f' : '#1c1812' }; }) });
+    const direct = [], near = [];
+    if (ae) {
+      const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
+      const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
+        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [];
+        const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? 1 : has(ct, i) ? 0.4 : 0), 0);
+        return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, wort }; });
+      const max = Math.max(0, ...list.map((x) => x.n));
+      if (max) list.forEach((x) => { if (x.n) (x.n === max ? direct : near).push([x.n * 10 + x.own * 3 + x.wort - x.r[2].length / 100, { ...card(x.r), why: x.r[3] + (x.n === max ? '' : ', ähnliches Thema') }]); });
+    } else DATA[book].forEach((r) => {
+      const [a, b] = TERMS[r[0]], inTitle = r[2].split(' ').filter(hitWord).length + (hitWord(r[4]) ? 1 : 0);
+      const s = inTitle * 3 + score(a) * 2 + score(b);
+      if (inTitle || score(a)) direct.push([s, { ...card(r), why: 'Frage ' + r[0] }]); else if (score(b)) near.push([s, { ...card(r), why: 'Frage ' + r[0] + ', ähnliches Thema' }]);
+    });
+    const row = open && DATA[book].find((r) => r[0] === open);
+    const sorted = (l) => l.sort((x, y) => y[0] - x[0]).map((x) => x[1]);
+    const total = direct.length + (kurz ? Math.min(8, near.length) : near.length), typed = q.trim().length > 0, none = !total, D = sorted(direct), N = kurz ? sorted(near).slice(0, 8) : sorted(near);
+    const fam = book.slice(0, book.length - 1), ex = ad ? ad.ex : alle ? EXAE0 : book === 'ae4' ? EXAE4 : book === 'ae3' ? EXAE3 : book === 'ae2' ? EXAE2 : ae ? EXAE : EX;
+    return {
+      q, hasQ: q.length > 0, title: info[1], title2: info[2], arab: info[3], fs: ad ? '30px' : alle ? '25px' : ae ? '27px' : '36px', fa: ae ? '27px' : '36px',
+      direct: D, near: N, hasDirect: done && D.length > 0, hasNear: done && N.length > 0, none, found: !none,
+      live: typed && !done, tips: D.concat(N).slice(0, ae ? 4 : 5), allText: total === 1 ? '1 Treffer anzeigen' : 'Alle ' + total + ' Treffer anzeigen',
+      idle: !typed || (done && none), idleText: !DATA[book].length ? 'Hier fehlt noch das Inhaltsverzeichnis.' : typed ? 'Dazu habe ich nichts gefunden.' : 'Was möchtest du wissen?',
+      all: () => this.setState({ done: true }), key: (e) => { if (e.key === 'Enter') this.setState({ done: true }); },
+      noneText: !DATA[book].length ? 'Hier fehlt noch das Inhaltsverzeichnis.' : 'Dazu steht nichts im Inhaltsverzeichnis.',
+      examples: DATA[book].length ? ex.map((t) => ({ t, pick: () => this.setState({ q: t, done: true }) })) : [],
+      sheet: !!row, cur: row ? card(row) : {},
+      books: BOOKS.filter((b) => !ad && b[0].slice(0, -1) === fam).map((b) => { const on = b[0] === book; return { id: b[0], short: b[4] || b[2], on, bg: on ? 'linear-gradient(160deg, #40331f, #1c1812 70%)' : 'rgba(255,255,255,0.85)', glow: on ? '0 6px 18px rgba(150,108,48,0.34)' : '0 2px 8px rgba(150,108,48,0.08)', fg: on ? '#ffffff' : '#1c1812', line: on ? '#1c1812' : '#e6dccb', pick: () => this.setState({ book: b[0], open: null }) }; }),
+      type: (e) => this.setState({ q: e.target.value, done: false }),
+      clear: () => this.setState({ q: '', done: false }),
+      close: () => this.setState({ open: null })
+    };
+  }
+}
+
+// ---------- Anzeige ----------
+const LISTE = [
+  { id: 'f1', titel: 'Fatāwā Band 1', ar: 'العقيدة', wer: 'Scheich Uthaymīn' },
+  { id: 'f2', titel: 'Fatāwā Band 2', ar: 'فتاوى', wer: 'Scheich Uthaymīn' },
+  { reihe: ['ae1', 'ae2', 'ae3', 'ae4'], titel: 'Der Anfang und das Ende', ar: 'البداية والنهاية', wer: 'Ibn Kathir, 4 Bände' },
+  { id: 'ad1', titel: 'Das islamische Benehmen', ar: 'الآداب الشرعية', wer: 'Waheed Bali' },
+  { id: 'gr1', titel: 'Die Grundlagen der Methodik', ar: 'أصول دعوة السلف', wer: 'Issam Benhamed' }
+];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...kinder) => {
+  const n = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== undefined) n.setAttribute(k, v); });
+  n.append(...kinder.filter((x) => x !== null && x !== undefined));
+  return n;
+};
+const ar = (t, tag) => el(tag || 'span', { class: 'ar', lang: 'ar', dir: 'rtl' }, t);
+const cover = (id, alt) => el('img', { class: 'cover', src: SRC[id], alt: alt || '', width: 78, height: 104, decoding: 'async' });
+
+LISTE.forEach((b) => {
+  const zahl = (b.reihe || [b.id]).reduce((n, id) => n + DATA[id].length, 0);
+  const info = zahl ? b.wer + ', ' + zahl + ' Einträge' : 'Inhaltsverzeichnis fehlt noch';
+  $('liste').append(b.reihe
+    ? el('div', { class: 'karte reihe' }, el('a', { class: 'kopfzeile', href: '#ae0' }, el('span', { class: 'oben' }, el('b', {}, b.titel), ar(b.ar)), el('span', { class: 'klein' }, info), el('span', { class: 'zusammen' }, 'Alle 4 Bände durchsuchen')),
+      el('div', { class: 'baende' }, ...b.reihe.map((id, i) => el('a', { href: '#' + id, 'aria-label': b.titel + ', Band ' + (i + 1) }, cover(id), 'Band ' + (i + 1)))))
+    : el('a', { class: 'karte buch', href: '#' + b.id }, cover(b.id), el('div', {}, ar(b.ar, 'div'), el('b', {}, b.titel), el('span', { class: 'klein' }, info))));
+});
+
+const app = new Component({});
+let letzter = null; // Knopf, der das Blatt geoeffnet hat
+const feld = $('suche');
+app.setState = (neu) => {
+  const vorher = app.state.open;
+  Object.assign(app.state, neu);
+  if (neu.open && !vorher) { letzter = document.activeElement; feld.blur(); history.pushState({ blatt: 1 }, ''); }
+  if (neu.done && document.activeElement === feld) feld.blur();
+  zeigen();
+};
+
+const teile = (h) => { const s = el('span', { class: 't' }); h.parts.forEach((p) => s.append(p.fw > 400 ? el('mark', {}, p.t) : p.t, ' ')); return s; };
+const tipp = (h) => { const t = teile(h); t.append(el('small', {}, h.why)); return el('button', { class: 'tipp', onclick: h.open }, t, el('span', { class: 's' }, 'S. ', el('b', {}, String(h.p)))); };
+const treffer = (h) => el('button', { class: 'karte treffer', onclick: h.open },
+  el('span', { class: 'links' }, el('span', { class: 'lab' }, h.lab), el('span', { class: 't' }, h.t), ar(h.a)),
+  el('span', { class: 'blatt' }, 'Seite', el('b', {}, String(h.p))));
+
+function zeigen() {
+  const v = app.renderVals();
+  $('titel').style.fontSize = v.fs; $('titel').replaceChildren(v.title + ' ', el('i', {}, v.title2));
+  $('titelar').style.fontSize = v.fa; $('titelar').textContent = v.arab;
+  $('chips').hidden = !v.books.length; $('chips').classList.toggle('viele', v.books.length > 3);
+  $('chips').replaceChildren(...v.books.map((b) => el('button', { 'aria-pressed': String(b.on), onclick: () => { history.replaceState(history.state, '', '#' + b.id); wohin(); } }, b.short)));
+  if (feld.value !== v.q) feld.value = v.q;
+  $('leeren').hidden = !v.hasQ;
+  $('suchzone').classList.toggle('fest', v.hasDirect || v.hasNear);
+  $('tipps').hidden = !v.live;
+  $('tipps').replaceChildren(...(v.live ? [...v.tips.map(tipp), v.none ? el('p', { class: 'keins', role: 'status' }, v.noneText) : el('button', { class: 'alle', onclick: v.all }, v.allText)] : []));
+  const inhalt = [];
+  if (v.hasDirect) inhalt.push(el('h2', {}, 'Passt direkt'), ...v.direct.map(treffer));
+  if (v.hasNear) inhalt.push(el('h2', {}, 'Ähnliches Thema'), ...v.near.map(treffer));
+  if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('p', { class: 'probier' }, 'Probier zum Beispiel:'), ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t))); }
+  $('inhalt').replaceChildren(...inhalt);
+  document.body.classList.toggle('zu', v.sheet);
+  $('buch').inert = v.sheet;
+  if (!v.sheet) { $('platz').replaceChildren(); return; }
+  const c = v.cur, bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
+    el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
+    el('h2', { style: 'font-size:' + c.fs }, c.t),
+    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))),
+    el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück zu den Treffern'));
+  $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
+  bogen.focus({ preventScroll: true });
+}
+
+function blattZu() { app.state.open = null; zeigen(); const l = letzter; letzter = null; if (l && l !== feld && l.isConnected) l.focus({ preventScroll: true }); }
+
+// Welche Seite: #ae1 = Buch, sonst die Buecherliste
+let startOben = 0, gestartet = false;
+function wohin() {
+  const id = location.hash.slice(1), da = !!DATA[id], warListe = !$('start').hidden;
+  if (app.state.open) blattZu();
+  if (da && app.state.book === id && !warListe) return;
+  if (warListe && da && gestartet) { startOben = window.scrollY; history.replaceState({ liste: 1 }, ''); }
+  gestartet = true;
+  $('start').hidden = da; $('buch').hidden = !da;
+  if (da) { Object.assign(app.state, { book: id, open: null }); if (warListe) Object.assign(app.state, { q: '', done: false }); zeigen(); window.scrollTo(0, 0); }
+  else window.scrollTo(0, startOben);
+  const b = BOOKS.find((x) => x[0] === id);
+  document.title = da ? b[1] + ' ' + b[2] : 'Bücher';
+}
+history.scrollRestoration = 'manual';
+window.addEventListener('popstate', wohin);
+window.addEventListener('hashchange', wohin);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.state.open) history.back(); });
+feld.addEventListener('input', () => app.setState({ q: feld.value, done: false }));
+feld.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { app.setState({ done: true }); window.scrollTo(0, 0); } });
+$('leeren').addEventListener('click', () => { app.setState({ q: '', done: false }); feld.focus(); });
+document.querySelector('.zurueck').addEventListener('click', (e) => { e.preventDefault(); if (history.state && history.state.liste) history.back(); else { history.replaceState(null, '', './'); wohin(); } });
+wohin();
+
+// Offline
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
