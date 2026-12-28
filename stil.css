@@ -50,7 +50,6 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .baende span{flex:1;min-width:0}
 .baende b{display:block;font-size:15px;font-weight:600;line-height:1.3}
 .baende small{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--grau)}
-a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 /* Buch */
 .zurueck{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-right:12px;font-size:15px;font-weight:500;text-decoration:none;color:var(--tinte)}
 #buch .titel{margin-top:8px}
@@ -71,7 +70,6 @@ a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 .leser{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tipps{border-top:1px solid var(--linie);padding-top:4px}
 .tipp{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:9px 18px;border:0;background:transparent;text-align:left}
-.tipp:active{background:#f7f5f1}
 .tipp .t{flex:1;min-width:0;font-size:16px;line-height:1.35;overflow-wrap:break-word}
 .tipp mark,.t mark{background:none;color:var(--gold);font-weight:600}
 .tipp small{display:block;font-size:13px;color:var(--grau)}
@@ -106,7 +104,6 @@ a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 .fertig{min-height:52px;border:0;border-radius:26px;background:var(--tinte);color:#fff;font-size:16px;font-weight:600}
 @keyframes auf{from{opacity:0}}
 @keyframes hoch{from{transform:translateY(60px)}}
-@media(prefers-reduced-motion:reduce){.decke,.bogen{animation:none}}
 @media(max-width:350px){.chips.viele{gap:4px}.chips.viele button{font-size:13px;padding:0 4px}#start h1{font-size:32px}.titel{flex-wrap:wrap}.buch b{font-size:20px}}
 .gruppe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
 .gruppe small{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--grau)}
@@ -114,3 +111,45 @@ a.karte:active,.baende a:active,.treffer:active{transform:scale(.985)}
 .stand button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}
 .stand+.gruppe{margin-top:0}
 .mehr{text-align:center;font-weight:600}
+
+/* ---------- Weiche Uebergaenge: Maus darueber und Antippen ---------- */
+:root{--weich:.32s cubic-bezier(.2,.7,.2,1);--hauchgold:#faf6ee;--goldrand:#d8c6a0}
+.karte,.bsp,.chips button,.suche,.tipp,.alle,.fertig,.leeren,.zurueck,.stand button,.kopfzeile{transition:transform var(--weich),background-color var(--weich),border-color var(--weich),box-shadow var(--weich),color var(--weich)}
+.cover,.blatt b,.zusammen,.buch b,.baende b,.zurueck svg,.leeren svg{transition:transform var(--weich),box-shadow var(--weich),color var(--weich)}
+.zusammen::after{content:"\2192";display:inline-block;margin-left:6px;transition:transform var(--weich)}
+.baende a{position:relative}
+.baende a::before{content:"";position:absolute;inset:4px -8px;border-radius:12px;background:var(--hauchgold);opacity:0;transition:opacity var(--weich)}
+.baende a>*{position:relative}
+.leeren{border-radius:50%}
+/* nur mit Maus */
+@media(hover:hover) and (pointer:fine){
+a.karte:hover,.treffer:hover{transform:translateY(-2px);border-color:var(--goldrand);box-shadow:0 8px 24px rgba(60,46,20,.09)}
+.buch:hover .cover,.baende a:hover .cover{transform:scale(1.035)}
+.buch:hover b,.baende a:hover b,.treffer:hover .blatt b{color:var(--gold)}
+.baende a:hover::before{opacity:1}
+.kopfzeile:hover .zusammen::after{transform:translateX(4px)}
+.bsp:hover,.chips button:hover{border-color:var(--goldrand);background:var(--hauchgold)}
+.chips button[aria-pressed=true]:hover,.fertig:hover{background:#3b3224}
+.chips button[aria-pressed=true]:hover{border-color:#3b3224}
+.suche:hover{border-color:var(--goldrand);box-shadow:0 3px 14px rgba(60,46,20,.07)}
+.tipp:hover,.alle:hover{background:var(--hauchgold)}
+.zurueck:hover,.stand button:hover{color:var(--gold)}
+.stand button:hover{color:var(--tinte)}
+.zurueck:hover svg{transform:translateX(-3px)}
+.leeren:hover svg{transform:scale(1.2)}
+}
+/* Antippen: schnell rein, weich zurueck */
+a.karte.druck,.treffer.druck,.bsp.druck,.chips button.druck,.fertig.druck,.tipp.druck,.alle.druck{transition-duration:.09s}
+a.karte.druck,.treffer.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand);box-shadow:none}
+.bsp.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand)}
+.chips button.druck,.fertig.druck{transform:scale(.96)}
+.tipp.druck,.alle.druck{background:#f5eee0}
+.baende a.druck::before{opacity:1;transition-duration:.09s}
+.baende a.druck .cover{transform:scale(.95)}
+.zurueck.druck,.stand button.druck{opacity:.6}
+.kopfzeile.druck .zusammen{color:var(--tinte)}
+/* Seitenwechsel und Blatt */
+.seite{animation:auf .26s ease-out}
+.decke{transition:opacity .18s ease-in}.bogen{transition:transform .18s ease-in}
+.decke.weg{opacity:0;pointer-events:none}.decke.weg .bogen{transform:translateY(40px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;transform:none!important}}

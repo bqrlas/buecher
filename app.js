@@ -174,7 +174,7 @@ function blattAuf(c) {
   bogen.focus({ preventScroll: true });
 }
 function blattZu() {
-  blatt = null; $('platz').replaceChildren(); document.body.classList.remove('zu'); $('buch').inert = $('start').inert = false;
+  blatt = null; const alt = $('platz').firstChild; if (alt) { alt.classList.add('weg'); setTimeout(() => alt.remove(), 180); } document.body.classList.remove('zu'); $('buch').inert = $('start').inert = false;
   const l = letzter; letzter = null; if (l && l.tagName !== 'INPUT' && l.isConnected) l.focus({ preventScroll: true });
 }
 
@@ -250,6 +250,13 @@ function wohin() {
   document.title = da ? b[1] + ' ' + b[2] : 'Bücher';
 }
 history.scrollRestoration = 'manual';
+// Antipp-Effekt fuer Finger und Maus; beim Scrollen erscheint er nicht
+{
+  let ziel = null, uhr = 0;
+  const los = () => { clearTimeout(uhr); const z = ziel; ziel = null; if (z) setTimeout(() => z.classList.remove('druck'), 130); };
+  document.addEventListener('pointerdown', (e) => { los(); const z = e.target.closest('a,button'); if (!z || e.button) return; ziel = z; uhr = setTimeout(() => z.classList.add('druck'), e.pointerType === 'mouse' ? 0 : 35); }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, (e) => { if (n === 'pointerup' && ziel) ziel.classList.add('druck'); los(); }, { passive: true }));
+}
 window.addEventListener('popstate', wohin);
 window.addEventListener('hashchange', wohin);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && blatt) history.back(); });
