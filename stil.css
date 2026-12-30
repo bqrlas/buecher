@@ -78,6 +78,9 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .leser{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tipps{border-top:1px solid var(--linie);padding-top:4px}
 .tipp{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:9px 18px;border:0;background:transparent;text-align:left}
+.mini{flex-shrink:0;width:30px;height:40px;object-fit:cover;border-radius:3px;box-shadow:0 1px 4px rgba(40,32,20,.22)}
+.tipp.mit{gap:13px;padding-left:15px}.treffer.mit{gap:14px;padding-left:15px}
+.gruppe span{flex:1;min-width:0}
 .tipp .t{flex:1;min-width:0;font-size:16px;line-height:1.35;overflow-wrap:break-word}
 .tipp mark,.t mark{background:none;color:var(--gold);font-weight:600}
 .tipp small{display:block;font-size:13px;color:var(--grau)}
@@ -119,7 +122,7 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .bogen>:not(.griff,.tasten){animation:sanft .5s cubic-bezier(.22,1,.36,1) .08s backwards}
 .bogen>h2{animation-delay:.13s!important}.bogen>.gross{animation-delay:.18s!important}.bogen>.kurz,.bogen>.verlag{animation-delay:.24s!important}
 @media(max-width:350px){.baende.vier{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.vier a{display:flex;align-items:center;gap:10px;text-align:left}.vier .cover{width:48px}.vier span{margin-top:0;flex:1}.chips.viele{gap:4px}.chips.viele button{font-size:13px;padding:0 4px}#start h1{font-size:32px}.titel{flex-wrap:wrap}.buch b{font-size:20px}}
-.gruppe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+.gruppe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
 .gruppe small{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--grau)}
 .stand{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--grau)}
 .stand button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}

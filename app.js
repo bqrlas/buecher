@@ -253,8 +253,10 @@ function blattZu() {
 }
 
 const teile = (h) => { const s = el('span', { class: 't' }); h.parts.forEach((p) => s.append(p.fw > 400 ? el('mark', {}, p.t) : p.t, ' ')); return s; };
-const tipp = (h, wo) => { const t = teile(h); t.append(el('small', {}, wo || h.why)); return el('button', { class: 'tipp', onclick: () => blattAuf(h) }, t, el('span', { class: 's' }, 'S. ', el('b', {}, String(h.p)))); };
-const treffer = (h, wo) => el('button', { class: 'karte treffer', onclick: () => blattAuf(h) },
+// kleines Cover, nur bei der Suche in allen Buechern
+const mini = (h) => el('img', { class: 'mini', src: h.src, alt: '', width: 30, height: 40, decoding: 'async' });
+const tipp = (h, wo, bild) => { const t = teile(h); t.append(el('small', {}, wo || h.why)); return el('button', { class: 'tipp' + (bild ? ' mit' : ''), onclick: () => blattAuf(h) }, bild ? mini(h) : null, t, el('span', { class: 's' }, 'S. ', el('b', {}, String(h.p)))); };
+const treffer = (h, wo, bild) => el('button', { class: 'karte treffer' + (bild ? ' mit' : ''), onclick: () => blattAuf(h) }, bild ? mini(h) : null,
   el('span', { class: 'links' }, el('span', { class: 'lab' }, (wo || h.lab) + (h.text ? ', steht im Text' : '') + (h.ohne ? ', ' + h.ohne : '')), teile(h), ar(h.a)),
   el('span', { class: 'blatt' }, 'Seite', el('b', {}, String(h.p))));
 
@@ -322,7 +324,7 @@ function zeigenStart() {
   if (live) {
     // aus jedem Buch der Reihe nach der beste Treffer
     const tipps = []; for (let i = 0; tipps.length < 5 && e.gruppen.some((g) => g.karten[i]); i++) e.gruppen.forEach((g) => { if (g.karten[i] && tipps.length < 5) tipps.push(g.karten[i]); });
-    $('tipps0').replaceChildren(...tipps.map((h) => tipp(h, h.where.split(', ').slice(0, 2).join(', '))), e.zahl ? el('button', { class: 'alle', onclick: () => suchen0() }, e.zahl === 1 ? '1 Treffer anzeigen' : 'Alle ' + e.zahl + ' Treffer anzeigen') : el('p', { class: 'keins', role: 'status' }, 'Dazu steht nichts in deinen Büchern.'));
+    $('tipps0').replaceChildren(...tipps.map((h) => tipp(h, h.where.split(', ').slice(0, 2).join(', '), true)), e.zahl ? el('button', { class: 'alle', onclick: () => suchen0() }, e.zahl === 1 ? '1 Treffer anzeigen' : 'Alle ' + e.zahl + ' Treffer anzeigen') : el('p', { class: 'keins', role: 'status' }, 'Dazu steht nichts in deinen Büchern.'));
   }
   $('liste').hidden = an && start.done; $('treffer0').hidden = !(an && start.done);
   if (!(an && start.done)) { $('treffer0').replaceChildren(); return; }
@@ -331,10 +333,10 @@ function zeigenStart() {
   if (e.zahl && e.stich && !e.alleDa) inhalt.push(hinweis());
   e.gruppen.forEach((g) => {
     const mehr = g.karten.length > 5;
-    inhalt.push(el('h2', { class: 'gruppe' }, g.titel, el('small', {}, String(g.karten.length))), ...g.karten.slice(0, mehr ? 4 : 5).map((h) => treffer(h)));
+    inhalt.push(el('h2', { class: 'gruppe' }, mini(g.karten[0]), el('span', {}, g.titel), el('small', {}, String(g.karten.length))), ...g.karten.slice(0, mehr ? 4 : 5).map((h) => treffer(h)));
     if (mehr) inhalt.push(el('button', { class: 'bsp mehr', onclick: () => { mitnehmen = { q: start.q, done: true }; location.hash = g.id; } }, 'Alle ' + g.karten.length + ' in diesem Buch'));
   });
-  if (e.nah.length) inhalt.push(el('h2', { class: 'gruppe' }, e.stich && e.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...e.nah.map((h) => treffer(h, h.where)));
+  if (e.nah.length) inhalt.push(el('h2', { class: 'gruppe' }, e.stich && e.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...e.nah.map((h) => treffer(h, h.where, true)));
   $('treffer0').replaceChildren(...inhalt);
 }
 let mitnehmen = null; // Suche, die ins Buch mitgenommen wird
