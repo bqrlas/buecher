@@ -103,23 +103,28 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 /* Blatt von unten */
 .decke{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end}
 .schleier{position:absolute;inset:0;background:linear-gradient(rgba(251,250,248,.98),rgba(248,246,241,.72) 34%);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:auf .32s ease-out}
-.bogen{position:relative;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;outline:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 0 0 1px rgba(148,112,47,.12),0 -14px 44px rgba(60,46,20,.13);padding:10px 22px 0;display:flex;flex-direction:column;gap:18px;animation:hoch .46s cubic-bezier(.22,1,.36,1)}
-.griff{align-self:center;width:38px;height:5px;margin-bottom:-4px;border-radius:3px;background:#e2dacb}
+.bogen{position:relative;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;outline:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 0 0 1px rgba(148,112,47,.12),0 -14px 44px rgba(60,46,20,.13);padding:0 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px;animation:hoch .46s cubic-bezier(.22,1,.36,1)}
+.bogen.voll{height:calc(100vh - 8px - env(safe-area-inset-top));height:calc(100dvh - 8px - env(safe-area-inset-top));max-height:none}
+.kopfleiste{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0 -10px -6px;padding-top:9px;background:#fff}
+.kopfleiste::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;background:linear-gradient(#fff,rgba(255,255,255,0));pointer-events:none}
+.griff{grid-column:1/-1;justify-self:center;width:42px;height:5px;margin-bottom:6px;border-radius:3px;background:#d9cfbc}
+.kopfleiste .ar{font-size:27px;line-height:44px;text-align:center;white-space:nowrap;overflow:hidden}
+.rund{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;transition:transform var(--weich),background-color var(--weich)}
+.rund.druck{transform:scale(.9);background:#f5eee0;transition-duration:.09s}
+.rund svg{width:20px;height:20px}
+.rund span{position:absolute;right:4px;top:100%;padding:6px 12px;border-radius:14px;background:var(--tinte);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}.rund span:empty{display:none}
+.gross{display:flex;align-items:center;gap:14px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie);padding:14px 0}
+.gross .cover{width:42px;height:56px;border-radius:4px}
+.wo{flex:1;min-width:0;font-size:14.5px;line-height:1.45;font-weight:500;color:var(--grau)}
+.zahl{flex-shrink:0;text-align:right;font-size:13px;font-weight:500;color:var(--grau)}
+.zahl b{display:block;font-size:38px;line-height:1.02;font-weight:600;color:var(--tinte);font-variant-numeric:tabular-nums}
 .bogen>*{flex-shrink:0}
-.bogen .oben{display:flex;align-items:center;gap:16px}
-.bogen .cover{width:78px;height:104px}
-.bogen .oben>div{flex:1;min-width:0}
-.bogen .oben .ar{font-size:30px;line-height:1.5;text-align:left}
-.bogen .wo{margin-top:4px;font-size:15px;line-height:1.4;font-weight:500;color:var(--grau)}
 .bogen .wo b{display:block;font-weight:600;color:var(--tinte)}
 .bogen h2{line-height:1.28;overflow-wrap:break-word}
-.gross{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie);padding:16px 2px;font-size:16px;font-weight:500;color:var(--grau)}
-.gross b{font-size:52px;line-height:1;font-weight:600;color:var(--tinte);font-variant-numeric:tabular-nums}
-.fertig{min-height:52px;border:0;border-radius:26px;background:var(--tinte);color:#fff;font-size:16px;font-weight:600}
 @keyframes auf{from{opacity:0}}
 @keyframes hoch{from{transform:translateY(100%)}}
 @keyframes sanft{from{opacity:0;transform:translateY(14px)}}
-.bogen>:not(.griff,.tasten){animation:sanft .5s cubic-bezier(.22,1,.36,1) .08s backwards}
+.bogen>:not(.kopfleiste){animation:sanft .5s cubic-bezier(.22,1,.36,1) .08s backwards}
 .bogen>h2{animation-delay:.13s!important}.bogen>.gross{animation-delay:.18s!important}.bogen>.kurz,.bogen>.verlag{animation-delay:.24s!important}
 @media(max-width:350px){.baende.vier{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.vier a{display:flex;align-items:center;gap:10px;text-align:left}.vier .cover{width:48px}.vier span{margin-top:0;flex:1}.chips.viele{gap:4px}.chips.viele button{font-size:13px;padding:0 4px}#start h1{font-size:32px}.titel{flex-wrap:wrap}.buch b{font-size:20px}}
 .gruppe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
@@ -155,9 +160,6 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .ez .t{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:break-word}
 .ez b{flex-shrink:0;min-width:34px;text-align:right;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .ez.fett .t{font-weight:600}
-.tasten{display:flex;gap:10px}
-.tasten .fertig{flex:1.4}
-.teilen{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1px solid #d9d0bf;border-radius:26px;background:#fff;font-size:16px;font-weight:600;transition:transform var(--weich),background-color var(--weich),border-color var(--weich)}
 /* gefundene Woerter im Titel */
 .treffer .t mark{font-weight:inherit}
 .kurz{display:flex;flex-direction:column;gap:18px}
@@ -172,13 +174,11 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .bogen .kurz .satz .ar{font-size:19px;line-height:1;white-space:nowrap}
 .verlag{margin:0;font-size:13px;line-height:1.45;color:var(--grau)}
 .verlag a{display:inline-block;padding:8px 0;margin:-8px 0;color:var(--gold);font-weight:600;text-decoration:none}
-.bogen .tasten{position:sticky;bottom:0;margin:0 -22px;padding:6px 22px calc(20px + env(safe-area-inset-bottom));background:#fff}
-.bogen .tasten::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:30px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
 .hinweis{margin:0;font-size:15px;line-height:1.45;color:var(--grau)}
 .stand+.hinweis{margin-top:-6px}
 /* ---------- Weiche Uebergaenge: Maus darueber und Antippen ---------- */
 :root{--weich:.32s cubic-bezier(.2,.7,.2,1);--hauchgold:#faf6ee;--goldrand:#d8c6a0}
-.karte,.bsp,.chips button,.suche,.tipp,.alle,.fertig,.leeren,.zurueck,.stand button,.kopfzeile{transition:transform var(--weich),background-color var(--weich),border-color var(--weich),box-shadow var(--weich),color var(--weich)}
+.karte,.bsp,.chips button,.suche,.tipp,.alle,.leeren,.zurueck,.stand button,.kopfzeile{transition:transform var(--weich),background-color var(--weich),border-color var(--weich),box-shadow var(--weich),color var(--weich)}
 .cover,.blatt b,.zusammen,.buch b,.baende b,.zurueck svg,.leeren svg{transition:transform var(--weich),box-shadow var(--weich),color var(--weich)}
 .zusammen::after{content:"\2192";display:inline-block;margin-left:6px;transition:transform var(--weich)}
 .baende a{position:relative}
@@ -193,22 +193,21 @@ a.karte:hover,.treffer:hover{transform:translateY(-2px);border-color:var(--goldr
 .baende a:hover::before{opacity:1}
 .kopfzeile:hover .zusammen::after{transform:translateX(4px)}
 .bsp:hover,.chips button:hover{border-color:var(--goldrand);background:var(--hauchgold)}
-.chips button[aria-pressed=true]:hover,.fertig:hover{background:#3b3224}
+.chips button[aria-pressed=true]:hover{background:#3b3224}
 .chips button[aria-pressed=true]:hover{border-color:#3b3224}
 .suche:hover{border-color:var(--goldrand);box-shadow:0 3px 14px rgba(60,46,20,.07)}
-.tipp:hover,.alle:hover,.kap:hover,.ez:hover,.teilen:hover{background:var(--hauchgold)}
+.tipp:hover,.alle:hover,.kap:hover,.ez:hover,.rund:hover{background:var(--hauchgold)}
 .zurueck:hover,.stand button:hover{color:var(--gold)}
 .stand button:hover{color:var(--tinte)}
 .zurueck:hover svg{transform:translateX(-3px)}
 .leeren:hover svg{transform:scale(1.2)}
 }
 /* Antippen: schnell rein, weich zurueck */
-a.karte.druck,.treffer.druck,.bsp.druck,.chips button.druck,.fertig.druck,.tipp.druck,.alle.druck{transition-duration:.09s}
+a.karte.druck,.treffer.druck,.bsp.druck,.chips button.druck,.tipp.druck,.alle.druck{transition-duration:.09s}
 a.karte.druck,.treffer.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand);box-shadow:none}
 .bsp.druck{transform:scale(.98);background:var(--hauchgold);border-color:var(--goldrand)}
-.chips button.druck,.fertig.druck{transform:scale(.96)}
+.chips button.druck{transform:scale(.96)}
 .tipp.druck,.alle.druck,.kap.druck,.ez.druck{background:#f5eee0;transition-duration:.09s}
-.teilen.druck{transform:scale(.96);background:var(--hauchgold)}
 .baende a.druck::before{opacity:1;transition-duration:.09s}
 .baende a.druck .cover{transform:scale(.95)}
 .zurueck.druck,.stand button.druck{opacity:.6}

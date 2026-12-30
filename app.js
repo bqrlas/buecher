@@ -196,7 +196,7 @@ const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2
 // Stelle teilen: Buch, Titel und Seite als Text
 const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? c.inhalt.q.map((q) => '\n\n' + q.t + '\n' + q.a + '\n' + q.n + ', sunnah.com/' + q.l).join('') : '');
 async function teilen(c, knopf) {
-  const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = 'Teilen'; }, 1800); };
+  const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = ''; }, 1800); };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); melden('Kopiert'); } catch (e) { melden('Geht hier nicht'); }
 }
@@ -212,12 +212,12 @@ const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('sectio
 
 // Blatt mit dem Finger nach unten wegziehen
 function ziehbar(bogen, schleier) {
-  let x0 = 0, y0 = 0, t0 = 0, weit = 0, an = null; // an: null = noch offen, true = ziehen, false = normal scrollen
-  bogen.addEventListener('touchstart', (e) => { const p = e.touches[0]; an = e.touches.length > 1 ? false : null; x0 = p.clientX; y0 = p.clientY; t0 = e.timeStamp; weit = 0; }, { passive: true });
+  let x0 = 0, y0 = 0, t0 = 0, weit = 0, oben = false, an = null; // an: null = noch offen, true = ziehen, false = normal scrollen
+  bogen.addEventListener('touchstart', (e) => { const p = e.touches[0]; an = e.touches.length > 1 ? false : null; x0 = p.clientX; y0 = p.clientY; t0 = e.timeStamp; weit = 0; oben = !!e.target.closest('.kopfleiste'); }, { passive: true });
   bogen.addEventListener('touchmove', (e) => {
     if (an === false) return;
     const p = e.touches[0], dy = p.clientY - y0, dx = Math.abs(p.clientX - x0);
-    if (an === null) { if (Math.abs(dy) < 4 && dx < 4) return; an = e.cancelable && bogen.scrollTop <= 0 && dy > dx; if (!an) return; bogen.style.transition = schleier.style.transition = 'none'; }
+    if (an === null) { if (Math.abs(dy) < 4 && dx < 4) return; an = e.cancelable && (oben || bogen.scrollTop <= 0) && dy > dx; if (!an) return; bogen.style.transition = schleier.style.transition = 'none'; }
     if (e.cancelable) e.preventDefault();
     weit = Math.max(0, dy); bogen.style.transform = 'translateY(' + weit + 'px)'; schleier.style.opacity = String(Math.max(0.2, 1 - weit / bogen.offsetHeight));
   }, { passive: false });
@@ -235,12 +235,13 @@ let blatt = null, letzter = null;
 function blattAuf(c) {
   letzter = document.activeElement; if (letzter && letzter.blur) letzter.blur();
   blatt = c; history.pushState({ blatt: 1 }, '');
-  const bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
-    el('span', { class: 'griff', 'aria-hidden': 'true' }),
-    el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, el('b', {}, c.where.split(', ')[0]), c.where.split(', ').slice(1).join(', ')))),
+  const bogen = el('div', { class: 'bogen' + (c.inhalt ? ' voll' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
+    el('div', { class: 'kopfleiste' }, el('span', { class: 'griff', 'aria-hidden': 'true' }),
+      el('button', { class: 'rund schliessen', 'aria-label': 'Zurück', onclick: () => history.back() }, zeichen('M10 3 5 8l5 5')), ar(c.a, 'div'),
+      el('button', { class: 'rund teilen', 'aria-label': 'Teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', { role: 'status' }))),
     el('h2', { style: 'font-size:' + c.fs }, c.t),
-    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))), c.inhalt ? hadithe(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'),
-    el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
+    el('div', { class: 'gross' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', { class: 'wo' }, el('b', {}, c.where.split(', ')[0]), c.where.split(', ').slice(1).join(', ')), el('div', { class: 'zahl' }, 'Seite', el('b', {}, String(c.p)))),
+    c.inhalt ? hadithe(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'));
   const schleier = el('div', { class: 'schleier', onclick: () => history.back() });
   ziehbar(bogen, schleier);
   $('platz').replaceChildren(el('div', { class: 'decke' }, schleier, bogen));
