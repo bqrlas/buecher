@@ -160,6 +160,9 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .kurz a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--gold);text-decoration:none;font-size:15px}
 .kurz a b{font-weight:600}
 .kurz svg{flex-shrink:0}
+.bogen .kurz .satz .ar{font-size:19px;line-height:1;white-space:nowrap}
+.verlag{margin:0;font-size:13px;line-height:1.45;color:var(--grau)}
+.verlag a{display:inline-block;padding:8px 0;margin:-8px 0;color:var(--gold);font-weight:600;text-decoration:none}
 .bogen .tasten{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:12px 22px calc(22px + env(safe-area-inset-bottom));background:#fff}
 .hinweis{margin:0;font-size:15px;line-height:1.45;color:var(--grau)}
 .stand+.hinweis{margin-top:-6px}

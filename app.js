@@ -74,7 +74,7 @@ class Component extends DCLogic {
     const hitWord = (t) => toks(t).some((x) => ae ? sets.some((s, i) => inWord(x, s, words[i])) : words.some((w) => inWord(x, [w], w)));
     const score = (list) => list.filter((t) => words.some((w) => w.startsWith(t) || (w.length > 2 && t.startsWith(w)))).length;
     const info = BOOKS.find((b) => b[0] === book);
-    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : (alle ? 'Band ' + r[5].slice(1) + ', ' : '') + 'Frage ' + (r[6] || r[0]), src: SRC[alle ? r[5] : book], inhalt: r[7],
+    const card = (r) => ({ n: r[0], p: r[1], t: r[2], a: r[4], lab: ae ? r[3] : (alle ? 'Band ' + r[5].slice(1) + ', ' : '') + 'Frage ' + (r[6] || r[0]), src: SRC[alle ? r[5] : book], inhalt: r[7], buch: alle ? r[5] : book,
       where: ad ? ad.name + ', ' + r[3] : alle && ae ? info[1] + ', ' + r[3] : ae ? info[1] + ', ' + info[2] + ', ' + r[3] : info[1] + ' Band ' + ((alle && r[5]) || book).slice(1) + ', Frage ' + (r[6] || r[0]), fs: r[2].length > 130 ? '19px' : r[2].length > 60 ? '22px' : '27px',
       open: () => this.setState({ open: r[0] }),
       parts: r[2].split(' ').map((t) => { const h = words.length && hitWord(t); return { t, fw: h ? 600 : 400, col: h ? '#94651f' : '#1c1812' }; }) });
@@ -82,7 +82,7 @@ class Component extends DCLogic {
     if (ae) {
       const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
       const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
-        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].q.map((q) => q.d).join(' ') + ' ' + r[7].w) : [];
+        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].q.map((q) => q.t).join(' ') + ' ' + r[7].w) : [];
         const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : it.length && has(it, i) ? 0.7 : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i) && !has(it, i)), text = words.some((w, i) => !has(tk, i) && has(it, i));
         return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, text, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
       const max = best = Math.max(0, ...list.map((x) => x.n));
@@ -194,17 +194,21 @@ app.setState = (neu) => { Object.assign(app.state, neu); if (neu.done && documen
 const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach(([k, v]) => s.setAttribute(k, v)); p.setAttribute('d', d); s.append(p); return s; };
 
 // Stelle teilen: Buch, Titel und Seite als Text
-const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? c.inhalt.q.map((q) => '\n\n' + q.a + '\n' + q.d + '\n' + q.n + ', sunnah.com/' + q.l).join('') : '');
+const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? c.inhalt.q.map((q) => '\n\n' + q.t + '\n' + q.a + '\n' + q.n + ', sunnah.com/' + q.l).join('') : '');
 async function teilen(c, knopf) {
   const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = 'Teilen'; }, 1800); };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); melden('Kopiert'); } catch (e) { melden('Geht hier nicht'); }
 }
 
-// Hadithe zur Stelle: arabischer Wortlaut, Uebersetzung, Quelle zum Nachschlagen
-const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('section', {}, el('p', { class: 'marke' }, q.von), ar(q.a, 'p'), el('p', { class: 'satz' }, q.d),
-  el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('b', {}, q.n), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', { class: 'marke' }, q.h) : null)),
-  el('p', { class: 'marke' }, 'Deutsch aus dem Arabischen übersetzt, nicht der Wortlaut des Buches.'));
+// Verlage: Name und Seite, auf der man das Buch bekommt
+const RAUDA = ['Rauda Verlag', 'https://www.basari.de/Der-Anfang-und-das-Ende-4-Baendig'], DARUL = ['Darulkitab Verlagshaus', 'https://darulkitab.de/'];
+const VERLAG = { f0: DARUL, f1: DARUL, f2: DARUL, ae0: RAUDA, ae1: RAUDA, ae2: RAUDA, ae3: RAUDA, ae4: RAUDA, ad1: ['Lebe mit der Sunnah', 'https://lebemitdersunnah.de/products/al-adab-ash-shariah-das-islamische-benehmen'], gr1: ['Al-Estiqamah Publikationen', 'https://wissen-und-mehr.net/products/buch-die-grundlagen-der-methodik-unserer-rechtschaffenen-vorfahren'] };
+const verlag = (id, wort) => el('p', { class: 'verlag' }, wort + ' ', el('a', { href: VERLAG[id][1], target: '_blank', rel: 'noopener' }, VERLAG[id][0]));
+// Text zur Stelle: Wortlaut des Buches, Quelle zum Nachschlagen, Hadith auf Arabisch
+const satz = (t) => el('p', { class: 'satz' }, ...t.split(/(ﷺ|رضي الله عنه)/).map((x, i) => (i % 2 ? ar(x) : x)));
+const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('section', {}, satz(q.t), ar(q.a, 'p'),
+  el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('b', {}, q.n), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', { class: 'marke' }, q.h) : null)));
 
 // Blatt von unten mit der Seitenzahl
 let blatt = null, letzter = null;
@@ -214,7 +218,7 @@ function blattAuf(c) {
   const bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
     el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
     el('h2', { style: 'font-size:' + c.fs }, c.t),
-    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))), c.inhalt ? hadithe(c.inhalt) : null,
+    el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))), c.inhalt ? hadithe(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'),
     el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
   $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
   document.body.classList.add('zu'); $('buch').inert = $('start').inert = true;
@@ -280,7 +284,7 @@ function zeigen() {
   if (v.hasDirect && teilweise) inhalt.push(hinweis());
   if (v.hasDirect) inhalt.push(el('h2', {}, teilweise ? 'Passt zum Teil' : 'Passt direkt'), ...v.direct.map((h) => treffer(h)));
   if (v.hasNear) inhalt.push(el('h2', {}, v.stich && v.alleDa ? 'Nur ein Teil der Wörter' : 'Ähnliches Thema'), ...v.near.map((h) => treffer(h)));
-  if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('div', { class: 'beispiele' }, ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t)))); if (!v.hasQ) inhalt.push(...verzeichnis(app.state.book)); }
+  if (v.idle) { inhalt.push(el('p', { class: 'ruhe' }, v.idleText)); if (v.examples.length) inhalt.push(el('div', { class: 'beispiele' }, ...v.examples.map((e) => el('button', { class: 'bsp', onclick: e.pick }, e.t)))); if (!v.hasQ) inhalt.push(...verzeichnis(app.state.book), verlag(app.state.book, 'Verlag:')); }
   $('inhalt').replaceChildren(...inhalt);
 }
 
