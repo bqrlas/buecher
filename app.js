@@ -210,22 +210,45 @@ const satz = (t) => el('p', { class: 'satz' }, ...t.split(/(ﷺ|رضي الله 
 const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('section', {}, satz(q.t), ar(q.a, 'p'),
   el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('b', {}, q.n), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', { class: 'marke' }, q.h) : null)));
 
+// Blatt mit dem Finger nach unten wegziehen
+function ziehbar(bogen, schleier) {
+  let x0 = 0, y0 = 0, t0 = 0, weit = 0, an = null; // an: null = noch offen, true = ziehen, false = normal scrollen
+  bogen.addEventListener('touchstart', (e) => { const p = e.touches[0]; an = e.touches.length > 1 ? false : null; x0 = p.clientX; y0 = p.clientY; t0 = e.timeStamp; weit = 0; }, { passive: true });
+  bogen.addEventListener('touchmove', (e) => {
+    if (an === false) return;
+    const p = e.touches[0], dy = p.clientY - y0, dx = Math.abs(p.clientX - x0);
+    if (an === null) { if (Math.abs(dy) < 4 && dx < 4) return; an = e.cancelable && bogen.scrollTop <= 0 && dy > dx; if (!an) return; bogen.style.transition = schleier.style.transition = 'none'; }
+    if (e.cancelable) e.preventDefault();
+    weit = Math.max(0, dy); bogen.style.transform = 'translateY(' + weit + 'px)'; schleier.style.opacity = String(Math.max(0.2, 1 - weit / bogen.offsetHeight));
+  }, { passive: false });
+  const los = (e) => {
+    if (an !== true) return;
+    an = false; bogen.style.transition = schleier.style.transition = '';
+    if (e.type === 'touchend' && (weit > 120 || (weit > 35 && weit / (e.timeStamp - t0) > 0.5))) history.back();
+    else bogen.style.transform = schleier.style.opacity = '';
+  };
+  bogen.addEventListener('touchend', los); bogen.addEventListener('touchcancel', los);
+}
+
 // Blatt von unten mit der Seitenzahl
 let blatt = null, letzter = null;
 function blattAuf(c) {
   letzter = document.activeElement; if (letzter && letzter.blur) letzter.blur();
   blatt = c; history.pushState({ blatt: 1 }, '');
   const bogen = el('div', { class: 'bogen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gefundene Stelle', tabindex: '-1' },
-    el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, c.where))),
+    el('span', { class: 'griff', 'aria-hidden': 'true' }),
+    el('div', { class: 'oben' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', {}, ar(c.a, 'div'), el('div', { class: 'wo' }, el('b', {}, c.where.split(', ')[0]), c.where.split(', ').slice(1).join(', ')))),
     el('h2', { style: 'font-size:' + c.fs }, c.t),
     el('div', { class: 'gross' }, el('span', {}, 'Schlag auf Seite'), el('b', {}, String(c.p))), c.inhalt ? hadithe(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'),
     el('div', { class: 'tasten' }, el('button', { class: 'teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', {}, 'Teilen')), el('button', { class: 'fertig', onclick: () => history.back() }, 'Zurück')));
-  $('platz').replaceChildren(el('div', { class: 'decke', onclick: (e) => { if (e.target === e.currentTarget) history.back(); } }, bogen));
+  const schleier = el('div', { class: 'schleier', onclick: () => history.back() });
+  ziehbar(bogen, schleier);
+  $('platz').replaceChildren(el('div', { class: 'decke' }, schleier, bogen));
   document.body.classList.add('zu'); $('buch').inert = $('start').inert = true;
   bogen.focus({ preventScroll: true });
 }
 function blattZu() {
-  blatt = null; const alt = $('platz').firstChild; if (alt) { alt.classList.add('weg'); setTimeout(() => alt.remove(), 180); } document.body.classList.remove('zu'); $('buch').inert = $('start').inert = false;
+  blatt = null; const alt = $('platz').firstChild; if (alt) { alt.classList.add('weg'); alt.childNodes.forEach((n) => { n.style.transform = n.style.opacity = ''; }); setTimeout(() => alt.remove(), 280); } document.body.classList.remove('zu'); $('buch').inert = $('start').inert = false;
   const l = letzter; letzter = null; if (l && l.tagName !== 'INPUT' && l.isConnected) l.focus({ preventScroll: true });
 }
 
