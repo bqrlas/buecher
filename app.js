@@ -50,6 +50,9 @@ const EXGR = ['Was ist Taqlid?', 'Was sind die Kategorien des Tauhid?', 'Wer sin
 const SYNGR = ['hawarig khawarij chawaridsch charidschit kharijit khawaridsch', 'rawafid rafida rafidah rafidi schiit schia shia', 'murgiah murjia murji murdschi', 'mutazil', 'gahmiyyah jahmi dschahmi', 'asairah aschari ashari aschair ashair', 'qadariyyah qadari', 'sekte gruppe gruppierung spaltung firqa', 'taqlid blindfolg nachahm', 'bidah bida neuerung erneuer', 'sirk schirk shirk gotzendienst beigesell polytheis', 'tauhid tawhid tawheed monotheis', 'eigenschaft sifat attribut', 'aqidah aqida glaubenslehr', 'salaf vorfahr vorganger', 'manhag manhaj manhadsch methodik', 'gefahrt sahaba sahabi', 'hadit uberlieferung', 'schwach daif', 'erfund erfind maudu mawdu gefalscht', 'wissen ilm', 'tazkiyah tazkiya lauterung', 'tarbyah tarbiya erziehung erzieh', 'tasfiyah tasfiya filterung', 'quran koran', 'verstand vernunft aql', 'philosophi kalam', 'charakter ahlaq akhlaq achlaq benehmen', 'parteilich hizbiy tahazzub hizb partei fanatis', 'nichtmuslim kafir kuffar unglaubig', 'halaf khalaf chalaf', 'anbetung ibada', 'boykott hajr tabdi', 'geluste ahua', 'standhaft istiqama', 'ittiba befolg', 'widerspruch scheinwiderspruch', 'mehrdeutig mutaschabih mutashabih'].map((g) => norm(g).split(' '));
 const NEU = { ad1: { syn: SYNAD, ex: EXAD, name: 'Das islamische Benehmen' }, gr1: { syn: SYNGR, ex: EXGR, name: 'Die Grundlagen der Methodik', def: true } };
 const TOK = new Map();
+// Woerter des Buchtextes, nur einmal zerlegt
+const textWorte = (i, toks) => i.worte || (i.worte = [...new Set(toks(i.b.map((x) => (typeof x === 'string' ? x : x.i || (x.n || x.s || []).join(' '))).join(' ') + ' ' + (i.w || '')))]);
+
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', book: 'f1', done: false, open: null }; }
   renderVals() {
@@ -82,7 +85,7 @@ class Component extends DCLogic {
     if (ae) {
       const frage = new Set(toks(q).filter((w) => w.length > 3)); // gleiche Woerter wie in der Frage zaehlen beim Sortieren mit
       const list = DATA[book].map((r) => { const tk = toks(r[2]).concat(toks(r[4])), wort = new Set(tk.filter((x) => frage.has(x))).size; const own = words.filter((w, i) => tk.some((x) => x.startsWith(stem(w)))).length;
-        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? toks(r[7].q.map((q) => q.t).join(' ') + ' ' + r[7].w) : [];
+        const has = (tt, i) => tt.some((x) => inWord(x, sets[i], words[i])), ct = ad ? toks(r[5]) : [], it = r[7] ? textWorte(r[7], toks) : [];
         const n = words.reduce((sum, w, i) => sum + (has(tk, i) ? wert(w) : it.length && has(it, i) ? 0.7 : has(ct, i) ? 0.4 : 0), 0), fehlt = words.filter((w, i) => !has(tk, i) && !has(ct, i) && !has(it, i)), text = words.some((w, i) => !has(tk, i) && has(it, i));
         return { r, n: n && isDef && tk.some((x) => /^(definition|bedeutet$|bedeutung)/.test(x)) ? n + 1 : n, own, fehlt, text, wort: wort + (!stich && all0.includes('allah') && tk.some((x) => x.startsWith('allah')) ? 1 : 0) }; });
       const max = best = Math.max(0, ...list.map((x) => x.n));
@@ -153,7 +156,7 @@ function kapitel(id, reihen = DATA[id]) {
       const k = { nr: id === 'ad1' ? schl : id === 'gr1' ? (e.h ? String(e.n) : '') : roem ? roem[1] : '', zeilen: [], s: e.s };
       k.titel = e.h ? (id === 'ad1' ? gross(e.t) : e.t) : ohne || (e.k === 'Vorspann' ? 'Vorwort und Autor' : e.k);
       aus.push(k);
-      if (e.h) { k.kopf = r; return; }
+      if (e.h) { k.kopf = r; if (r[7] && (liste[i + 1] || {}).k && String(liste[i + 1].k).split('.')[0] === schl) k.zeilen.push({ nr: '', r, titel: 'Einleitung' }); return; }
     }
     const nr = id === 'ad1' ? e.k : id === 'gr1' ? (/^Kapitel \d+, ([^:]+)/.exec(e.k) || ['', ''])[1].replace(/[()]/g, '') : '';
     aus[aus.length - 1].zeilen.push({ nr, r, fett: !!e.h });
@@ -194,7 +197,7 @@ app.setState = (neu) => { Object.assign(app.state, neu); if (neu.done && documen
 const zeichen = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach(([k, v]) => s.setAttribute(k, v)); p.setAttribute('d', d); s.append(p); return s; };
 
 // Stelle teilen: Buch, Titel und Seite als Text
-const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? c.inhalt.q.map((q) => '\n\n' + q.t + '\n' + q.a + '\n' + q.n + ', sunnah.com/' + q.l).join('') : '');
+const teilText = (c) => '„' + c.t.replace(/„/g, '‚').replace(/“/g, '‘') + '“\n' + c.where + '\nSeite ' + c.p + (c.inhalt ? alsText(c.inhalt) : '');
 async function teilen(c, knopf) {
   const text = teilText(c), melden = (t) => { const s = knopf.querySelector('span'); s.textContent = t; setTimeout(() => { s.textContent = ''; }, 1800); };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -205,10 +208,14 @@ async function teilen(c, knopf) {
 const RAUDA = ['Rauda Verlag', 'https://www.basari.de/Der-Anfang-und-das-Ende-4-Baendig'], DARUL = ['Darulkitab Verlagshaus', 'https://darulkitab.de/'];
 const VERLAG = { f0: DARUL, f1: DARUL, f2: DARUL, ae0: RAUDA, ae1: RAUDA, ae2: RAUDA, ae3: RAUDA, ae4: RAUDA, ad1: ['Lebe mit der Sunnah', 'https://lebemitdersunnah.de/products/al-adab-ash-shariah-das-islamische-benehmen'], gr1: ['Al-Estiqamah Publikationen', 'https://wissen-und-mehr.net/products/buch-die-grundlagen-der-methodik-unserer-rechtschaffenen-vorfahren'] };
 const verlag = (id, wort) => el('p', { class: 'verlag' }, wort + ' ', el('a', { href: VERLAG[id][1], target: '_blank', rel: 'noopener' }, VERLAG[id][0]));
-// Text zur Stelle: Wortlaut des Buches, Quelle zum Nachschlagen, Hadith auf Arabisch
-const satz = (t) => el('p', { class: 'satz' }, ...t.split(/(ﷺ|رضي الله عنه)/).map((x, i) => (i % 2 ? ar(x) : x)));
-const hadithe = (i) => el('div', { class: 'kurz' }, ...i.q.map((q) => el('section', {}, satz(q.t), ar(q.a, 'p'),
-  el('a', { href: 'https://sunnah.com/' + q.l, target: '_blank', rel: 'noopener' }, el('b', {}, q.n), zeichen('M6 4h6v6M12 4 4.5 11.5')), q.h ? el('p', { class: 'marke' }, q.h) : null)));
+// Text zur Stelle: Wortlaut des Buches, Hadith auf Arabisch, Quelle zum Nachschlagen
+const mitAr = (t) => t.split(/(ﷺ|رضي الله عن(?:هما|هم|ها|ه)|سبحانه وتعالى|عليه السلام|رحمه الله)/).map((x, i) => (i % 2 ? ar(x) : x));
+const liste = (art, l) => el(art, {}, ...l.map((x) => el('li', {}, ...mitAr(x))));
+const baustein = (x) => typeof x === 'string' ? el('p', { class: 'satz' }, ...mitAr(x)) : x.a ? ar(x.a, 'p') : x.i ? el('p', { class: 'satz umschrift' }, x.i) : x.n ? liste('ol', x.n) : x.s ? liste('ul', x.s) : x.z ? el('hr') :
+  el('div', { class: 'quelle' }, x.l ? el('a', { href: x.l, target: '_blank', rel: 'noopener' }, el('b', {}, x.q), zeichen('M6 4h6v6M12 4 4.5 11.5')) : el('span', {}, x.q), x.h ? el('p', { class: 'marke' }, x.h) : null);
+const buchtext = (i) => el('div', { class: 'kurz' }, ...i.b.map(baustein));
+// Zum Teilen: kurze Stellen ganz, lange nur mit Link zur App
+const alsText = (i) => { const t = i.b.map((x) => (typeof x === 'string' ? x : x.a || x.i || (x.n ? x.n.map((y, k) => k + 1 + ') ' + y).join('\n') : x.s ? x.s.map((y) => '- ' + y).join('\n') : x.q ? x.q + (x.l ? ', ' + x.l.replace('https://', '') : '') : ''))).filter(Boolean).join('\n\n'); return '\n\n' + (t.length > 1500 ? 'Der ganze Text: ' + location.origin + location.pathname + '#ad1' : t); };
 
 // Blatt mit dem Finger nach unten wegziehen
 function ziehbar(bogen, schleier) {
@@ -241,7 +248,7 @@ function blattAuf(c) {
       el('button', { class: 'rund teilen', 'aria-label': 'Teilen', onclick: (e) => teilen(c, e.currentTarget) }, zeichen('M8 10.5V1.8M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5H2.6v7h10.8v-7h-.9'), el('span', { role: 'status' }))),
     el('h2', { style: 'font-size:' + c.fs }, c.t),
     el('div', { class: 'gross' }, el('img', { class: 'cover', src: c.src, alt: '' }), el('div', { class: 'wo' }, el('b', {}, c.where.split(', ')[0]), c.where.split(', ').slice(1).join(', ')), el('div', { class: 'zahl' }, 'Seite', el('b', {}, String(c.p)))),
-    c.inhalt ? hadithe(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'));
+    c.inhalt ? buchtext(c.inhalt) : null, verlag(c.buch, c.inhalt ? 'Text aus dem Buch, Verlag:' : 'Verlag:'));
   const schleier = el('div', { class: 'schleier', onclick: () => history.back() });
   ziehbar(bogen, schleier);
   $('platz').replaceChildren(el('div', { class: 'decke' }, schleier, bogen));
@@ -272,7 +279,7 @@ function verzeichnis(id) {
     if (!reihen.length) { box.push(el('p', { class: 'probier' }, 'Folgt noch.')); return; }
     const karte = el('div', { class: 'karte verz' });
     kapitel(band, reihen).forEach((k, i) => {
-      const schl = band + '-' + i, zeile = (z) => el('button', { class: 'ez' + (z.fett ? ' fett' : ''), onclick: () => blattAuf(app.renderVals().karte(z.r)) }, z.nr ? el('span', { class: 'nr' }, z.nr) : null, el('span', { class: 't' }, z.r[2]), el('b', {}, String(z.r[1])));
+      const schl = band + '-' + i, zeile = (z) => el('button', { class: 'ez' + (z.fett ? ' fett' : ''), onclick: () => blattAuf(app.renderVals().karte(z.r)) }, z.nr || z.titel ? el('span', { class: 'nr' }, z.nr) : null, el('span', { class: 't' }, z.titel || z.r[2]), el('b', {}, String(z.r[1])));
       const eins = !k.zeilen.length ? k.kopf : !k.kopf && k.zeilen.length === 1 ? k.zeilen[0].r : null;
       if (eins) { karte.append(el('div', { class: 'kapitel' }, el('button', { class: 'kap direkt', onclick: () => blattAuf(app.renderVals().karte(eins)) }, el('span', { class: 'nr' }, k.nr), el('span', { class: 't' }, k.titel), el('span', { class: 'ab' }, 'S. ' + k.s)))); return; }
       const innen = el('div', { class: 'innen' }), falte = el('div', { class: 'falte' }, innen);

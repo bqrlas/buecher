@@ -162,6 +162,57 @@ h2{margin:0;font-family:var(--serif);font-weight:500;font-size:20px;line-height:
 .ez.fett .t{font-weight:600}
 /* gefundene Woerter im Titel */
 .treffer .t mark{font-weight:inherit}
+.kurz{display:flex;flex-direction:column;gap:16px}
+.kurz p{margin:0}
+.kurz .marke{font-size:13px;line-height:1.45;color:var(--grau)}
+.kurz .satz,.kurz li{font-size:17px;line-height:1.55;overflow-wrap:break-word}
+.kurz .umschrift{font-style:italic;color:var(--grau)}
+.bogen .kurz>.ar{margin:-2px 0 0;font-size:25px;line-height:1.95;text-align:right;color:var(--tinte)}
+.bogen .kurz .satz .ar,.bogen .kurz li .ar{font-size:19px;line-height:1;white-space:nowrap}
+.kurz ol,.kurz ul{margin:-4px 0 0;padding-left:26px}
+.kurz li{padding-left:4px}.kurz li+li{margin-top:6px}.kurz li::marker{color:var(--gold);font-weight:600}
+.kurz hr{width:100%;height:1px;margin:0;border:0;background:var(--linie)}
+.quelle{margin:-10px 0 4px}.quelle+.quelle{margin-top:-20px}.kurz>.ar+*{margin-top:-8px}.kurz>.ar+.quelle{margin-top:-20px}
+.quelle a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--gold);text-decoration:none;font-size:15px}
+.quelle a b{font-weight:600}.quelle svg{flex-shrink:0}
+.quelle>span{display:block;padding:8px 0 4px;font-size:15px;font-weight:500;color:var(--grau)}
+.verlag{animation-delay:.24s!important}
+@media(max-width:350px){.baende.vier{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.vier a{display:flex;align-items:center;gap:10px;text-align:left}.vier .cover{width:48px}.vier span{margin-top:0;flex:1}.chips.viele{gap:4px}.chips.viele button{font-size:13px;padding:0 4px}#start h1{font-size:32px}.titel{flex-wrap:wrap}.buch b{font-size:20px}}
+.gruppe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.gruppe small{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--grau)}
+.stand{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--grau)}
+.stand button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}
+.stand+.gruppe{margin-top:0}
+.mehr{text-align:center;font-weight:600}
+
+/* Inhaltsverzeichnis */
+.beispiele{display:flex;flex-wrap:wrap;gap:8px}
+.beispiele .bsp{min-height:44px;padding:9px 15px;font-size:14px}
+.vkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;min-height:44px}
+.vkopf button{min-height:44px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:600;color:var(--gold)}
+.inhalt h3{margin:8px 0 0;font-size:16px;font-weight:600;line-height:1.35}
+.inhalt h3 small{display:block;font-size:13px;font-weight:400;color:var(--grau)}
+.verz{overflow:hidden}
+.kapitel+.kapitel{border-top:1px solid var(--linie)}
+.kap,.ez{display:flex;align-items:center;width:100%;border:0;background:transparent;text-align:left;transition:background-color var(--weich),color var(--weich)}
+.kap{gap:10px;min-height:56px;padding:10px 14px 10px 16px}
+.kap .nr{flex-shrink:0;min-width:20px;font-size:14px;font-weight:600;color:var(--gold)}
+.kap .nr:empty{display:none}
+.kap .t{flex:1;min-width:0;font-family:var(--serif);font-size:17px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.kap .ab{flex-shrink:0;font-size:13px;color:var(--grau);font-variant-numeric:tabular-nums}
+.kap.direkt{padding-right:42px}
+.kap svg{flex-shrink:0;color:var(--grau);transition:transform var(--weich)}
+.kap[aria-expanded=true] svg{transform:rotate(180deg)}
+.falte{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
+.falte.auf{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .32s cubic-bezier(.2,.7,.2,1),visibility 0s}
+.innen{overflow:hidden;min-height:0;background:#fdfcfa}
+.ez{gap:10px;min-height:46px;padding:9px 16px;border-top:1px solid #f3efe7}
+.ez .nr{flex-shrink:0;min-width:34px;font-size:12.5px;color:var(--grau);font-variant-numeric:tabular-nums}
+.ez .t{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:break-word}
+.ez b{flex-shrink:0;min-width:34px;text-align:right;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.ez.fett .t{font-weight:600}
+/* gefundene Woerter im Titel */
+.treffer .t mark{font-weight:inherit}
 .kurz{display:flex;flex-direction:column;gap:18px}
 .kurz p{margin:0}
 .kurz section+section{border-top:1px solid var(--linie);padding-top:18px}
